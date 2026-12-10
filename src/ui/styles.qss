@@ -1,0 +1,87 @@
+/* Global POS Styling - Alto Contraste y Pantalla Táctil 1280x720 */
+
+* {
+    font-family: "Segoe UI", "Arial", sans-serif;
+    font-size: 18px;
+    color: #F0F0F0;
+}
+
+QMainWindow, QWidget#centralWidget {
+    background-color: #121212;
+}
+
+/* Barra superior */
+QWidget#topBar {
+    background-color: #1E1E1E;
+    border-bottom: 2px solid #333333;
+}
+
+/* Botones de navegación principal (Barra Superior) */
+QPushButton#navBtnVerifier, QPushButton#navBtnPos {
+    min-height: 70px;
+    max-height: 80px;
+    font-size: 22px;
+    font-weight: bold;
+    border: 2px solid #444444;
+    border-radius: 8px;
+    background-color: #2A2A2A;
+    color: #AAAAAA;
+    padding: 0px 20px;
+}
+
+QPushButton#navBtnVerifier:hover, QPushButton#navBtnPos:hover {
+    background-color: #383838;
+    color: #FFFFFF;
+}
+
+QPushButton#navBtnVerifier:checked, QPushButton#navBtnPos:checked {
+    background-color: #0056B3;
+    color: #FFFFFF;
+    border: 2px solid #007BFF;
+}
+
+/* Indicador de estado */
+QLabel#statusIndicator {
+    font-size: 16px;
+    font-weight: bold;
+    padding: 8px 16px;
+    border-radius: 16px;
+    background-color: #262626;
+    border: 1px solid #444444;
+}
+
+QLabel#statusIndicator[online="true"] {
+    color: #2ECC71;
+    border: 1px solid #2ECC71;
+}
+
+QLabel#statusIndicator[online="false"] {
+    color: #E74C3C;
+    border: 1px solid #E74C3C;
+}
+
+/* Vistas Placeholder */
+QWidget#placeholderView {
+    background-color: #181818;
+}
+
+QLabel#placeholderTitle {
+    font-size: 32px;
+    font-weight: bold;
+    color: #007BFF;
+}
+
+QLabel#placeholderCodeLabel {
+    font-size: 20px;
+    color: #888888;
+}
+
+QLabel#placeholderCodeValue {
+    font-size: 44px;
+    font-weight: bold;
+    color: #2ECC71;
+    background-color: #222222;
+    border: 2px dashed #444444;
+    border-radius: 12px;
+    padding: 20px;
+}
