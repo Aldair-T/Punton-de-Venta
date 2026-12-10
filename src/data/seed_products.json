@@ -1,0 +1,22 @@
+[
+  {"barcode": "7790895000997", "name": "Coca Cola 2.25L", "price": 3200, "category": "almacen"},
+  {"barcode": "7790070411718", "name": "Fideos Matarazzo Tirabuzón 500g", "price": 1450, "category": "almacen"},
+  {"barcode": "7790387012347", "name": "Yerba Mate Taragüi 500g", "price": 2350, "category": "almacen"},
+  {"barcode": "7790580123451", "name": "Aceite Girasol Natura 900ml", "price": 2600, "category": "almacen"},
+  {"barcode": "7790040123465", "name": "Galletitas Criollitas 3x100g", "price": 1590, "category": "almacen"},
+  {"barcode": "7790150123479", "name": "Azúcar Ledesma Clásica 1kg", "price": 1250, "category": "almacen"},
+  {"barcode": "7790272123482", "name": "Arroz Gallo Oro 1kg", "price": 2100, "category": "almacen"},
+  {"barcode": "7790520123496", "name": "Puré de Tomate Arcor 520g", "price": 980, "category": "almacen"},
+  {"barcode": "7790742000105", "name": "Leche La Serenísima Entera 1L", "price": 1650, "category": "lacteos"},
+  {"barcode": "7790742000211", "name": "Manteca La Serenísima 200g", "price": 2450, "category": "lacteos"},
+  {"barcode": "7790742000327", "name": "Yogur Bebible Yogurísimo Frutilla 900g", "price": 2200, "category": "lacteos"},
+  {"barcode": "7790742000433", "name": "Dulce de Leche Clásico 400g", "price": 2150.5, "category": "lacteos"},
+  {"barcode": "7790742000549", "name": "Queso Crema Casancrem 290g", "price": 2890, "category": "lacteos"},
+  {"barcode": "7791120000101", "name": "Ñoquis de Papa Frescos 500g", "price": 1950, "category": "fiambreria"},
+  {"barcode": "7791120000217", "name": "Jamón Cocido Paladini 200g", "price": 3400, "category": "fiambreria"},
+  {"barcode": "7791120000323", "name": "Queso Tybo Feteado 200g", "price": 2950, "category": "fiambreria"},
+  {"barcode": "7791120000439", "name": "Salame Milán Feteado 150g", "price": 3100, "category": "fiambreria"},
+  {"barcode": "7792000000108", "name": "Bandeja Rúcula Fresca", "price": 1100, "category": "verduleria"},
+  {"barcode": "7792000000214", "name": "Bolsa Papa Negra 2kg", "price": 1800, "category": "verduleria"},
+  {"barcode": "7792000000320", "name": "Maple Huevos Colorados x12", "price": 3150, "category": "verduleria"}
+]
