@@ -15,8 +15,11 @@ from PyQt6.QtWidgets import (
 )
 
 from config import settings
-from src.data.repositories import ProductRepository
+from src.data.repositories import ProductRepository, SaleRepository
 from src.domain.models import Product
+from src.hardware.printer_base import TicketPrinter
+from src.hardware.printer_mock import MockPrinter
+from src.ui.pos_view import PosView
 from src.ui.verifier_view import VerifierView
 
 
@@ -65,45 +68,7 @@ class BarcodeScannerFilter(QObject):
         return super().eventFilter(watched, event)
 
 
-class PosPlaceholderView(QWidget):
-    """Vista temporal de demostración para el Modo Suma / Ticket (Fase 5)."""
 
-    def __init__(self, parent: QWidget | None = None) -> None:
-        super().__init__(parent)
-        self.setObjectName("placeholderView")
-
-        layout = QVBoxLayout(self)
-        layout.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        layout.setSpacing(20)
-
-        title_label = QLabel("MODO SUMA / TICKET")
-        title_label.setObjectName("placeholderTitle")
-        title_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
-
-        code_lbl = QLabel("Último código escaneado:")
-        code_lbl.setObjectName("placeholderCodeLabel")
-        code_lbl.setAlignment(Qt.AlignmentFlag.AlignCenter)
-
-        self.code_value = QLabel("—")
-        self.code_value.setObjectName("placeholderCodeValue")
-        self.code_value.setAlignment(Qt.AlignmentFlag.AlignCenter)
-
-        self.item_info = QLabel("Ningún ítem agregado aún")
-        self.item_info.setObjectName("placeholderCodeLabel")
-        self.item_info.setAlignment(Qt.AlignmentFlag.AlignCenter)
-
-        layout.addWidget(title_label)
-        layout.addWidget(code_lbl)
-        layout.addWidget(self.code_value)
-        layout.addWidget(self.item_info)
-
-    def set_scanned_barcode(self, code: str) -> None:
-        self.code_value.setText(code)
-
-    def add_product(self, product: Product) -> None:
-        self.item_info.setText(
-            f"Último ítem agregado: {product.name} - ${product.price}"
-        )
 
 
 class MainWindow(QMainWindow):
@@ -114,10 +79,20 @@ class MainWindow(QMainWindow):
     def __init__(
         self,
         product_repo: ProductRepository | None = None,
+        sale_repo: SaleRepository | None = None,
+        printer: TicketPrinter | None = None,
         parent: QWidget | None = None,
     ) -> None:
         super().__init__(parent)
-        self.product_repo = product_repo if product_repo is not None else ProductRepository()
+        self.product_repo = (
+            product_repo if product_repo is not None else ProductRepository()
+        )
+        self.sale_repo = (
+            sale_repo if sale_repo is not None else SaleRepository()
+        )
+        self.printer = (
+            printer if printer is not None else MockPrinter(width=settings.ticket_width)
+        )
         self.setWindowTitle("POS Almacén")
 
         # Configuración de tamaño según entorno
@@ -187,7 +162,11 @@ class MainWindow(QMainWindow):
         self.stack = QStackedWidget()
 
         self.verifier_view = VerifierView()
-        self.pos_view = PosPlaceholderView()
+        self.pos_view = PosView(
+            product_repo=self.product_repo,
+            sale_repo=self.sale_repo,
+            printer=self.printer,
+        )
 
         self.stack.addWidget(self.verifier_view)
         self.stack.addWidget(self.pos_view)
@@ -231,8 +210,8 @@ class MainWindow(QMainWindow):
             else:
                 self.verifier_view.show_not_found(code)
         else:
-            # Modo Suma / Ticket (placeholder de Fase 5)
-            self.pos_view.set_scanned_barcode(code)
+            # Modo Suma / Ticket (Fase 5)
+            self.pos_view.handle_barcode(code)
 
         self.barcode_scanned.emit(code)
 

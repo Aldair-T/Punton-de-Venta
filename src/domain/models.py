@@ -16,6 +16,33 @@ def round_money(value: Decimal | float | int | str) -> Decimal:
     return dec.quantize(CENT, rounding=ROUND_HALF_UP)
 
 
+def format_currency(value: Decimal | float | int | str, force_decimals: bool = True) -> str:
+    """Formatea un valor a representación monetaria argentina ($ X.XXX,XX).
+
+    - force_decimals=True: muestra siempre 2 decimales ($ 1.250,50 / $ 0,00).
+    - force_decimals=False: omite decimales si es entero ($ 1.250).
+    """
+    if isinstance(value, Decimal):
+        dec = round_money(value)
+    else:
+        dec = round_money(Decimal(str(value)))
+
+    is_neg = dec < 0
+    abs_dec = abs(dec)
+    int_part = int(abs_dec)
+    cents = int(round((abs_dec - int_part) * 100))
+    if cents >= 100:
+        int_part += 1
+        cents = 0
+
+    formatted_int = f"{int_part:,}".replace(",", ".")
+    prefix = "-$ " if is_neg else "$ "
+
+    if not force_decimals and cents == 0:
+        return f"{prefix}{formatted_int}"
+    return f"{prefix}{formatted_int},{cents:02d}"
+
+
 @dataclass
 class Product:
     barcode: str

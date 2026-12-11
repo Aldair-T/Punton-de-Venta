@@ -188,3 +188,247 @@ QLabel#verifierNotFoundHint {
     color: #777777;
 }
 
+/* =========================================
+   MODO SUMA / TICKET (pos_view.py)
+   ========================================= */
+
+QWidget#posView {
+    background-color: #121212;
+}
+
+/* Avisos no bloqueantes de escaneo y acciones */
+QLabel#posNoticeLabel {
+    font-size: 18px;
+    font-weight: bold;
+    color: #FFFFFF;
+    background-color: #1E3D29;
+    border: 2px solid #2ECC71;
+    border-radius: 8px;
+    padding: 8px 16px;
+}
+
+QLabel#posNoticeLabel[error="true"] {
+    background-color: #3D1E1E;
+    border: 2px solid #E74C3C;
+    color: #FFAAAA;
+}
+
+/* Encabezados de sección */
+QLabel#sectionHeader {
+    font-size: 16px;
+    font-weight: bold;
+    color: #888888;
+    letter-spacing: 1px;
+}
+
+/* Lista / Scroll del Carrito */
+QScrollArea#cartScroll {
+    background-color: #181818;
+    border: 2px solid #2A2A2A;
+    border-radius: 8px;
+}
+
+QWidget#cartContent {
+    background-color: #181818;
+}
+
+QLabel#cartEmptyLabel {
+    font-size: 24px;
+    color: #666666;
+    padding: 60px 0;
+}
+
+/* Fila de ítem en el carrito */
+QFrame#cartItemRow {
+    background-color: #222222;
+    border: 1px solid #333333;
+    border-radius: 8px;
+}
+
+QLabel#cartItemName {
+    font-size: 19px;
+    font-weight: bold;
+    color: #FFFFFF;
+}
+
+QLabel#cartItemDetail {
+    font-size: 16px;
+    color: #AAAAAA;
+}
+
+QLabel#cartItemSubtotal {
+    font-size: 22px;
+    font-weight: bold;
+    color: #2ECC71;
+}
+
+/* Botones táctiles de fila (+, -, X) */
+QPushButton#btnCartPlus, QPushButton#btnCartMinus {
+    font-size: 24px;
+    font-weight: bold;
+    background-color: #333333;
+    border: 1px solid #555555;
+    border-radius: 6px;
+    color: #FFFFFF;
+}
+
+QPushButton#btnCartPlus:hover, QPushButton#btnCartMinus:hover {
+    background-color: #444444;
+}
+
+QPushButton#btnCartPlus:pressed, QPushButton#btnCartMinus:pressed {
+    background-color: #222222;
+}
+
+QPushButton#btnCartRemove {
+    font-size: 18px;
+    font-weight: bold;
+    background-color: #381A1A;
+    border: 1px solid #C0392B;
+    border-radius: 6px;
+    color: #E74C3C;
+}
+
+QPushButton#btnCartRemove:hover {
+    background-color: #551E1E;
+}
+
+QPushButton#btnCartRemove:pressed {
+    background-color: #280F0F;
+}
+
+/* Banner de TOTAL gigante */
+QFrame#totalBanner {
+    background-color: #1A2E20;
+    border: 2px solid #2ECC71;
+    border-radius: 10px;
+}
+
+QLabel#totalTitle {
+    font-size: 26px;
+    font-weight: bold;
+    color: #2ECC71;
+}
+
+QLabel#totalAmount {
+    font-size: 40px;
+    font-weight: 900;
+    color: #2ECC71;
+}
+
+/* Botones de acción inferiores */
+QPushButton#btnPrintSale {
+    font-size: 22px;
+    font-weight: bold;
+    background-color: #2ECC71;
+    color: #0E1B12;
+    border: 2px solid #48E087;
+    border-radius: 10px;
+}
+
+QPushButton#btnPrintSale:hover {
+    background-color: #27AE60;
+}
+
+QPushButton#btnPrintSale:pressed {
+    background-color: #1E8449;
+}
+
+QPushButton#btnPrintSale:disabled {
+    background-color: #1F2E24;
+    border-color: #2D4233;
+    color: #556B5C;
+}
+
+QPushButton#btnNewSale {
+    font-size: 19px;
+    font-weight: bold;
+    background-color: #2A2A2A;
+    border: 2px solid #555555;
+    border-radius: 10px;
+    color: #E0E0E0;
+}
+
+QPushButton#btnNewSale:hover {
+    background-color: #383838;
+    border-color: #777777;
+}
+
+QPushButton#btnNewSale:pressed {
+    background-color: #1E1E1E;
+}
+
+/* Visor del importe */
+QLabel#visorDisplay {
+    font-size: 40px;
+    font-weight: 900;
+    color: #00D2FF;
+    background-color: #181818;
+    border: 2px solid #007BFF;
+    border-radius: 8px;
+    padding: 6px 14px;
+}
+
+/* Teclado numérico táctil */
+QPushButton#keypadBtn {
+    font-size: 24px;
+    font-weight: bold;
+    background-color: #262626;
+    border: 1px solid #444444;
+    border-radius: 8px;
+    color: #FFFFFF;
+}
+
+QPushButton#keypadBtn:hover {
+    background-color: #383838;
+}
+
+QPushButton#keypadBtn:pressed {
+    background-color: #181818;
+}
+
+QPushButton#keypadBtnClear {
+    font-size: 22px;
+    font-weight: bold;
+    background-color: #3E2415;
+    border: 1px solid #E67E22;
+    border-radius: 8px;
+    color: #F39C12;
+}
+
+QPushButton#keypadBtnClear:hover {
+    background-color: #55331E;
+}
+
+QPushButton#keypadBtnBack {
+    font-size: 18px;
+    font-weight: bold;
+    background-color: #361F18;
+    border: 1px solid #D35400;
+    border-radius: 8px;
+    color: #E67E22;
+}
+
+QPushButton#keypadBtnBack:hover {
+    background-color: #4C2C22;
+}
+
+/* Botones de Rubros Rápidos (balanzas Systel) */
+QPushButton#quickRubroBtn {
+    font-size: 20px;
+    font-weight: bold;
+    background-color: #0056B3;
+    border: 2px solid #007BFF;
+    border-radius: 8px;
+    color: #FFFFFF;
+}
+
+QPushButton#quickRubroBtn:hover {
+    background-color: #0069D9;
+}
+
+QPushButton#quickRubroBtn:pressed {
+    background-color: #004085;
+}
+
+
