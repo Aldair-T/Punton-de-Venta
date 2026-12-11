@@ -15,6 +15,9 @@ from PyQt6.QtWidgets import (
 )
 
 from config import settings
+from src.data.repositories import ProductRepository
+from src.domain.models import Product
+from src.ui.verifier_view import VerifierView
 
 
 class BarcodeScannerFilter(QObject):
@@ -62,10 +65,10 @@ class BarcodeScannerFilter(QObject):
         return super().eventFilter(watched, event)
 
 
-class PlaceholderView(QWidget):
-    """Vista temporal de demostración para verificar el escaneo de códigos de barras."""
+class PosPlaceholderView(QWidget):
+    """Vista temporal de demostración para el Modo Suma / Ticket (Fase 5)."""
 
-    def __init__(self, title: str, parent: QWidget | None = None) -> None:
+    def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
         self.setObjectName("placeholderView")
 
@@ -73,7 +76,7 @@ class PlaceholderView(QWidget):
         layout.setAlignment(Qt.AlignmentFlag.AlignCenter)
         layout.setSpacing(20)
 
-        title_label = QLabel(title)
+        title_label = QLabel("MODO SUMA / TICKET")
         title_label.setObjectName("placeholderTitle")
         title_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
 
@@ -85,12 +88,22 @@ class PlaceholderView(QWidget):
         self.code_value.setObjectName("placeholderCodeValue")
         self.code_value.setAlignment(Qt.AlignmentFlag.AlignCenter)
 
+        self.item_info = QLabel("Ningún ítem agregado aún")
+        self.item_info.setObjectName("placeholderCodeLabel")
+        self.item_info.setAlignment(Qt.AlignmentFlag.AlignCenter)
+
         layout.addWidget(title_label)
         layout.addWidget(code_lbl)
         layout.addWidget(self.code_value)
+        layout.addWidget(self.item_info)
 
     def set_scanned_barcode(self, code: str) -> None:
         self.code_value.setText(code)
+
+    def add_product(self, product: Product) -> None:
+        self.item_info.setText(
+            f"Último ítem agregado: {product.name} - ${product.price}"
+        )
 
 
 class MainWindow(QMainWindow):
@@ -98,8 +111,13 @@ class MainWindow(QMainWindow):
 
     barcode_scanned = pyqtSignal(str)
 
-    def __init__(self, parent: QWidget | None = None) -> None:
+    def __init__(
+        self,
+        product_repo: ProductRepository | None = None,
+        parent: QWidget | None = None,
+    ) -> None:
         super().__init__(parent)
+        self.product_repo = product_repo if product_repo is not None else ProductRepository()
         self.setWindowTitle("POS Almacén")
 
         # Configuración de tamaño según entorno
@@ -165,11 +183,11 @@ class MainWindow(QMainWindow):
 
         main_layout.addWidget(top_bar)
 
-        # QStackedWidget con vistas placeholder
+        # QStackedWidget con vistas
         self.stack = QStackedWidget()
 
-        self.verifier_view = PlaceholderView("MODO VERIFICADOR")
-        self.pos_view = PlaceholderView("MODO SUMA / TICKET")
+        self.verifier_view = VerifierView()
+        self.pos_view = PosPlaceholderView()
 
         self.stack.addWidget(self.verifier_view)
         self.stack.addWidget(self.pos_view)
@@ -179,8 +197,17 @@ class MainWindow(QMainWindow):
         # Conexión de cambio de vista
         self.nav_group.idClicked.connect(self._on_nav_clicked)
 
+        # Conexión agregar a la venta desde Verificador
+        self.verifier_view.add_to_sale_requested.connect(self._on_add_to_sale_requested)
+
     def _on_nav_clicked(self, view_id: int) -> None:
         self.stack.setCurrentIndex(view_id)
+
+    def _on_add_to_sale_requested(self, product: Product) -> None:
+        """Transfiere el producto a la pestaña SUMA / TICKET y cambia a ella."""
+        self.pos_view.add_product(product)
+        self.btn_pos.setChecked(True)
+        self.stack.setCurrentIndex(1)
 
     def set_online_status(self, is_online: bool) -> None:
         """Actualiza la apariencia del indicador Online / Offline."""
@@ -195,8 +222,18 @@ class MainWindow(QMainWindow):
         self.status_indicator.style().polish(self.status_indicator)
 
     def _on_barcode_scanned(self, code: str) -> None:
-        self.verifier_view.set_scanned_barcode(code)
-        self.pos_view.set_scanned_barcode(code)
+        current_index = self.stack.currentIndex()
+        if current_index == 0:
+            # Modo Verificador: consultar SQLite y mostrar estado correspondiente
+            product = self.product_repo.get_by_barcode(code)
+            if product:
+                self.verifier_view.show_product(product)
+            else:
+                self.verifier_view.show_not_found(code)
+        else:
+            # Modo Suma / Ticket (placeholder de Fase 5)
+            self.pos_view.set_scanned_barcode(code)
+
         self.barcode_scanned.emit(code)
 
     def closeEvent(self, event) -> None:

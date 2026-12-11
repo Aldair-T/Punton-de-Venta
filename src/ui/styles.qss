@@ -85,3 +85,106 @@ QLabel#placeholderCodeValue {
     border-radius: 12px;
     padding: 20px;
 }
+
+/* =========================================
+   MODO VERIFICADOR FÁCIL (verifier_view.py)
+   ========================================= */
+
+QWidget#verifierView, QWidget#verifierIdlePage, QWidget#verifierFoundPage, QWidget#verifierNotFoundPage {
+    background-color: #121212;
+}
+
+/* Estado 1: Reposo (IDLE) */
+QLabel#verifierIdleIcon {
+    font-size: 72px;
+}
+
+QLabel#verifierIdleTitle {
+    font-size: 36px;
+    font-weight: bold;
+    color: #007BFF;
+    letter-spacing: 1px;
+}
+
+QLabel#verifierIdleMessage {
+    font-size: 22px;
+    color: #AAAAAA;
+}
+
+/* Estado 2: Producto Encontrado (FOUND) */
+QLabel#verifierProductCategory {
+    font-size: 16px;
+    font-weight: bold;
+    color: #888888;
+    background-color: #222222;
+    padding: 4px 16px;
+    border-radius: 6px;
+    border: 1px solid #333333;
+}
+
+QLabel#verifierProductName {
+    font-size: 38px;
+    font-weight: bold;
+    color: #FFFFFF;
+    margin-top: 5px;
+    margin-bottom: 5px;
+}
+
+QLabel#verifierProductPrice {
+    font-size: 82px;
+    font-weight: 900;
+    color: #2ECC71;
+    background-color: #1A2E20;
+    border: 2px solid #2ECC71;
+    border-radius: 16px;
+    padding: 10px 40px;
+    margin: 10px 0px;
+}
+
+QPushButton#verifierBtnAddToSale {
+    min-height: 72px;
+    min-width: 380px;
+    font-size: 24px;
+    font-weight: bold;
+    background-color: #007BFF;
+    color: #FFFFFF;
+    border: 2px solid #3395FF;
+    border-radius: 12px;
+    padding: 0 30px;
+}
+
+QPushButton#verifierBtnAddToSale:hover {
+    background-color: #0062CC;
+    border-color: #4D9FFF;
+}
+
+QPushButton#verifierBtnAddToSale:pressed {
+    background-color: #004085;
+}
+
+/* Estado 3: No Encontrado (NOT_FOUND) */
+QLabel#verifierNotFoundIcon {
+    font-size: 72px;
+}
+
+QLabel#verifierNotFoundTitle {
+    font-size: 36px;
+    font-weight: bold;
+    color: #E74C3C;
+}
+
+QLabel#verifierNotFoundCode {
+    font-size: 28px;
+    font-weight: bold;
+    color: #F39C12;
+    background-color: #2A1A1A;
+    border: 2px dashed #E74C3C;
+    border-radius: 10px;
+    padding: 12px 24px;
+}
+
+QLabel#verifierNotFoundHint {
+    font-size: 18px;
+    color: #777777;
+}
+

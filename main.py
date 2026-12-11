@@ -4,6 +4,7 @@ from PyQt6.QtWidgets import QApplication
 
 from config import BASE_DIR
 from src.data.database import init_db
+from src.data.repositories import ProductRepository
 from src.ui.main_window import MainWindow
 
 
@@ -20,7 +21,8 @@ def main() -> int:
     app = QApplication(sys.argv)
     load_stylesheet(app)
 
-    window = MainWindow()
+    product_repo = ProductRepository()
+    window = MainWindow(product_repo=product_repo)
     window.show()
 
     return app.exec()
