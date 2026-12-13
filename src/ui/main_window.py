@@ -19,6 +19,7 @@ from src.data.repositories import ProductRepository, SaleRepository
 from src.domain.models import Product
 from src.hardware.printer_base import TicketPrinter
 from src.hardware.printer_mock import MockPrinter
+from src.sync.sync_worker import SyncWorker
 from src.ui.pos_view import PosView
 from src.ui.verifier_view import VerifierView
 
@@ -81,6 +82,7 @@ class MainWindow(QMainWindow):
         product_repo: ProductRepository | None = None,
         sale_repo: SaleRepository | None = None,
         printer: TicketPrinter | None = None,
+        sync_worker: SyncWorker | None = None,
         parent: QWidget | None = None,
     ) -> None:
         super().__init__(parent)
@@ -93,6 +95,7 @@ class MainWindow(QMainWindow):
         self.printer = (
             printer if printer is not None else MockPrinter(width=settings.ticket_width)
         )
+        self.sync_worker = sync_worker
         self.setWindowTitle("POS Almacén")
 
         # Configuración de tamaño según entorno
@@ -149,7 +152,7 @@ class MainWindow(QMainWindow):
         # Indicador discreto de estado
         self.status_indicator = QLabel()
         self.status_indicator.setObjectName("statusIndicator")
-        self.set_online_status(True)
+        self.set_online_status(False)
         top_layout.addWidget(
             self.status_indicator,
             stretch=1,
@@ -178,6 +181,10 @@ class MainWindow(QMainWindow):
 
         # Conexión agregar a la venta desde Verificador
         self.verifier_view.add_to_sale_requested.connect(self._on_add_to_sale_requested)
+
+        # Conexión worker de sincronización
+        if self.sync_worker is not None:
+            self.sync_worker.status_changed.connect(self.set_online_status)
 
     def _on_nav_clicked(self, view_id: int) -> None:
         self.stack.setCurrentIndex(view_id)
@@ -216,6 +223,8 @@ class MainWindow(QMainWindow):
         self.barcode_scanned.emit(code)
 
     def closeEvent(self, event) -> None:
+        if self.sync_worker is not None and self.sync_worker.isRunning():
+            self.sync_worker.stop()
         app = QApplication.instance()
         if app and hasattr(self, "scanner_filter"):
             app.removeEventFilter(self.scanner_filter)

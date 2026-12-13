@@ -26,3 +26,8 @@ CREATE TABLE IF NOT EXISTS sale_items (
     subtotal REAL NOT NULL,
     FOREIGN KEY (sale_id) REFERENCES sales(id) ON DELETE CASCADE
 );
+
+CREATE TABLE IF NOT EXISTS sync_metadata (
+    key TEXT PRIMARY KEY,
+    value TEXT NOT NULL
+);

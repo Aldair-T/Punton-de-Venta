@@ -18,6 +18,11 @@ def test_init_db_in_memory() -> None:
     )
     assert cursor.fetchone() is not None
 
+    cursor = conn.execute(
+        "SELECT name FROM sqlite_master WHERE type='table' AND name='sync_metadata'"
+    )
+    assert cursor.fetchone() is not None
+
 
 def test_get_connection_pragmas() -> None:
     conn = get_connection(":memory:")

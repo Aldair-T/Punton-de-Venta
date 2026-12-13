@@ -47,14 +47,16 @@ def test_navigation_stack_switching(qapp):
 def test_status_indicator_toggle(qapp):
     window = MainWindow()
 
-    assert "Online" in window.status_indicator.text()
-    window.set_online_status(False)
     assert "Offline" in window.status_indicator.text()
     assert window.status_indicator.property("online") == "false"
-
+    
     window.set_online_status(True)
     assert "Online" in window.status_indicator.text()
     assert window.status_indicator.property("online") == "true"
+
+    window.set_online_status(False)
+    assert "Offline" in window.status_indicator.text()
+    assert window.status_indicator.property("online") == "false"
     window.close()
 
 

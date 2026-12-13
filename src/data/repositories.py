@@ -134,6 +134,78 @@ class ProductRepository:
         cursor = self.conn.execute("SELECT COUNT(*) FROM products")
         return int(cursor.fetchone()[0])
 
+    def get_sync_metadata(self, key: str) -> str | None:
+        """Obtiene un valor de la tabla sync_metadata según su clave."""
+        cursor = self.conn.execute(
+            "SELECT value FROM sync_metadata WHERE key = ?",
+            (key,),
+        )
+        row = cursor.fetchone()
+        return str(row["value"]) if row else None
+
+    def set_sync_metadata(self, key: str, value: str) -> None:
+        """Establece o actualiza un valor en la tabla sync_metadata."""
+        with self.conn:
+            self.conn.execute(
+                """
+                INSERT INTO sync_metadata (key, value)
+                VALUES (?, ?)
+                ON CONFLICT(key) DO UPDATE SET value = excluded.value
+                """,
+                (key, str(value)),
+            )
+
+    def upsert_products_atomic(
+        self,
+        products: list[Product],
+        last_sync_at: str | None = None,
+    ) -> int:
+        """Inserta o actualiza una lista de productos en una única transacción SQLite atómica.
+
+        Si ocurre algún error en cualquier inserción, toda la transacción se revierte
+        sin dejar la base de datos a medias.
+        Opcionalmente actualiza la metadata 'last_sync_at' dentro de la misma transacción.
+        """
+        if not products and not last_sync_at:
+            return 0
+
+        data = [
+            (
+                p.barcode,
+                p.name,
+                float(p.price),
+                p.category,
+                p.updated_at,
+            )
+            for p in products
+        ]
+
+        with self.conn:
+            if data:
+                self.conn.executemany(
+                    """
+                    INSERT INTO products (barcode, name, price, category, updated_at)
+                    VALUES (?, ?, ?, ?, ?)
+                    ON CONFLICT(barcode) DO UPDATE SET
+                        name = excluded.name,
+                        price = excluded.price,
+                        category = excluded.category,
+                        updated_at = excluded.updated_at
+                    """,
+                    data,
+                )
+            if last_sync_at is not None:
+                self.conn.execute(
+                    """
+                    INSERT INTO sync_metadata (key, value)
+                    VALUES (?, ?)
+                    ON CONFLICT(key) DO UPDATE SET value = excluded.value
+                    """,
+                    ("last_sync_at", str(last_sync_at)),
+                )
+
+        return len(data)
+
     def delete_by_barcode(self, barcode: str) -> bool:
         """Elimina un producto por su código de barras. Retorna True si existía."""
         with self.conn:
@@ -272,3 +344,13 @@ class SaleRepository:
         """Devuelve el total de ventas registradas."""
         cursor = self.conn.execute("SELECT COUNT(*) FROM sales")
         return int(cursor.fetchone()[0])
+
+
+def upsert_products_atomic(
+    products: list[Product],
+    conn: sqlite3.Connection | None = None,
+    last_sync_at: str | None = None,
+) -> int:
+    """Inserta o actualiza una lista de productos en una sola transacción SQLite atómica."""
+    repo = ProductRepository(conn)
+    return repo.upsert_products_atomic(products, last_sync_at=last_sync_at)

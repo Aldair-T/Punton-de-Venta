@@ -8,6 +8,8 @@ from src.data.repositories import ProductRepository, SaleRepository
 from src.hardware.printer_base import TicketPrinter
 from src.hardware.printer_escpos import EscPosPrinter
 from src.hardware.printer_mock import MockPrinter
+from src.sync.client import SupabaseRestClient
+from src.sync.sync_worker import SyncWorker
 from src.ui.main_window import MainWindow
 
 
@@ -35,14 +37,34 @@ def main() -> int:
     sale_repo = SaleRepository()
     printer = create_printer()
 
+    sync_client = None
+    if settings.supabase_url and settings.supabase_key:
+        sync_client = SupabaseRestClient(
+            url=settings.supabase_url,
+            key=settings.supabase_key,
+            timeout=settings.sync_timeout_seconds,
+        )
+
+    sync_worker = SyncWorker(
+        client=sync_client,
+        product_repo=product_repo,
+        interval_seconds=settings.sync_interval_seconds,
+    )
+    
+
     window = MainWindow(
         product_repo=product_repo,
         sale_repo=sale_repo,
         printer=printer,
+        sync_worker=sync_worker,
     )
+    sync_worker.start()
     window.show()
 
-    return app.exec()
+    ret = app.exec()
+    if sync_worker.isRunning():
+        sync_worker.stop()
+    return ret
 
 
 if __name__ == "__main__":
