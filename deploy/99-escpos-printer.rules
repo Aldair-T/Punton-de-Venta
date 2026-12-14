@@ -1,0 +1,4 @@
+# Regla udev para otorgar acceso sin permisos de root a la impresora termica ESC/POS USB.
+# Reemplazar XXXX por el Vendor ID (ej. 0416) y YYYY por el Product ID (ej. 5011) obtenidos con `lsusb`.
+
+SUBSYSTEM=="usb", ATTR{idVendor}=="XXXX", ATTR{idProduct}=="YYYY", MODE="0666", GROUP="plugdev"

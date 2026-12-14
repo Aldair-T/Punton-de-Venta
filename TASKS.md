@@ -7,4 +7,4 @@
 - [x] Fase 4: Modo Verificador fácil (`verifier_view.py`)
 - [x] Fase 5: Modo Suma / Ticket (`pos_view.py` + teclado numérico + rubros rápidos + impresión simulada)
 - [x] Fase 6: Sincronización Offline-First en segundo plano (`sync_worker.py`)
-- [ ] Fase 7: Despliegue en Raspberry Pi 4 (Modo Kiosco + impresora térmica USB real)
+- [x] Fase 7: Despliegue en Raspberry Pi 4 (Modo Kiosco + impresora térmica USB real)

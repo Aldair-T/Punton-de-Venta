@@ -100,7 +100,11 @@ class MainWindow(QMainWindow):
 
         # Configuración de tamaño según entorno
         if settings.is_prod:
+            self.setWindowFlags(Qt.WindowType.FramelessWindowHint)
             self.showFullScreen()
+            if settings.hide_cursor_in_prod:
+                self.setCursor(Qt.CursorShape.BlankCursor)
+                QApplication.setOverrideCursor(Qt.CursorShape.BlankCursor)
         else:
             self.setFixedSize(settings.window_width, settings.window_height)
 
@@ -223,6 +227,8 @@ class MainWindow(QMainWindow):
         self.barcode_scanned.emit(code)
 
     def closeEvent(self, event) -> None:
+        if settings.is_prod and settings.hide_cursor_in_prod:
+            QApplication.restoreOverrideCursor()
         if self.sync_worker is not None and self.sync_worker.isRunning():
             self.sync_worker.stop()
         app = QApplication.instance()

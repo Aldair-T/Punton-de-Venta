@@ -3,6 +3,7 @@ from __future__ import annotations
 import logging
 from typing import Any
 
+from config import parse_hex_or_int, settings
 from src.domain.models import Sale
 from src.hardware.printer_base import TicketPrinter
 from src.hardware.ticket_format import format_ticket
@@ -20,15 +21,23 @@ class EscPosPrinter(TicketPrinter):
 
     def __init__(
         self,
-        vendor_id: int | None = None,
-        product_id: int | None = None,
+        vendor_id: int | str | None = None,
+        product_id: int | str | None = None,
         width: int = 32,
-        codepage: str = "CP858",
+        codepage: str | None = None,
     ) -> None:
-        self.vendor_id = vendor_id
-        self.product_id = product_id
+        self.vendor_id = (
+            parse_hex_or_int(vendor_id)
+            if vendor_id is not None
+            else settings.printer_vendor_id
+        )
+        self.product_id = (
+            parse_hex_or_int(product_id)
+            if product_id is not None
+            else settings.printer_product_id
+        )
         self.width = width
-        self.codepage = codepage
+        self.codepage = codepage or settings.printer_codepage
 
     def print_sale(self, sale: Sale) -> str:
         ticket_text = format_ticket(sale, width=self.width)

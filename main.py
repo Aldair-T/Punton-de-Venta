@@ -16,7 +16,12 @@ from src.ui.main_window import MainWindow
 def create_printer() -> TicketPrinter:
     """Instancia la impresora adecuada según configuración."""
     if settings.printer_mode == "escpos":
-        return EscPosPrinter(width=settings.ticket_width)
+        return EscPosPrinter(
+            vendor_id=settings.printer_vendor_id,
+            product_id=settings.printer_product_id,
+            width=settings.ticket_width,
+            codepage=settings.printer_codepage,
+        )
     return MockPrinter(width=settings.ticket_width)
 
 
@@ -50,7 +55,6 @@ def main() -> int:
         product_repo=product_repo,
         interval_seconds=settings.sync_interval_seconds,
     )
-    
 
     window = MainWindow(
         product_repo=product_repo,
