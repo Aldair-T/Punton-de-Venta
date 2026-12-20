@@ -5,6 +5,11 @@ from PyQt6.QtWidgets import QApplication
 from config import BASE_DIR, settings
 from src.data.database import init_db
 from src.data.repositories import ProductRepository, SaleRepository
+from src.hardware.power import (
+    LinuxPowerController,
+    MockPowerController,
+    PowerController,
+)
 from src.hardware.printer_base import TicketPrinter
 from src.hardware.printer_escpos import EscPosPrinter
 from src.hardware.printer_mock import MockPrinter
@@ -25,6 +30,13 @@ def create_printer() -> TicketPrinter:
     return MockPrinter(width=settings.ticket_width)
 
 
+def create_power_controller() -> PowerController:
+    """Instancia el controlador de energía adecuado según el entorno."""
+    if settings.is_prod:
+        return LinuxPowerController()
+    return MockPowerController()
+
+
 def load_stylesheet(app: QApplication) -> None:
     qss_path = BASE_DIR / "src" / "ui" / "styles.qss"
     if qss_path.exists():
@@ -41,6 +53,7 @@ def main() -> int:
     product_repo = ProductRepository()
     sale_repo = SaleRepository()
     printer = create_printer()
+    power_controller = create_power_controller()
 
     sync_client = None
     if settings.supabase_url and settings.supabase_key:
@@ -61,6 +74,7 @@ def main() -> int:
         sale_repo=sale_repo,
         printer=printer,
         sync_worker=sync_worker,
+        power_controller=power_controller,
     )
     sync_worker.start()
     window.show()

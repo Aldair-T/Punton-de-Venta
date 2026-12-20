@@ -17,11 +17,13 @@ from PyQt6.QtWidgets import (
 from config import settings
 from src.data.repositories import ProductRepository, SaleRepository
 from src.domain.models import Product
+from src.hardware.power import MockPowerController, PowerController
 from src.hardware.printer_base import TicketPrinter
 from src.hardware.printer_mock import MockPrinter
 from src.sync.sync_worker import SyncWorker
 from src.ui.pos_view import PosView
 from src.ui.verifier_view import VerifierView
+from src.ui.widgets.side_menu import SideMenuOverlay
 
 
 class BarcodeScannerFilter(QObject):
@@ -83,6 +85,7 @@ class MainWindow(QMainWindow):
         sale_repo: SaleRepository | None = None,
         printer: TicketPrinter | None = None,
         sync_worker: SyncWorker | None = None,
+        power_controller: PowerController | None = None,
         parent: QWidget | None = None,
     ) -> None:
         super().__init__(parent)
@@ -94,6 +97,9 @@ class MainWindow(QMainWindow):
         )
         self.printer = (
             printer if printer is not None else MockPrinter(width=settings.ticket_width)
+        )
+        self.power_controller = (
+            power_controller if power_controller is not None else MockPowerController()
         )
         self.sync_worker = sync_worker
         self.setWindowTitle("POS Almacén")
@@ -132,6 +138,13 @@ class MainWindow(QMainWindow):
         top_layout = QHBoxLayout(top_bar)
         top_layout.setContentsMargins(15, 10, 15, 10)
         top_layout.setSpacing(15)
+
+        # Botón Menú Hamburguesa a la izquierda
+        self.btn_side_menu = QPushButton("☰")
+        self.btn_side_menu.setObjectName("sideMenuToggleBtn")
+        self.btn_side_menu.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+        self.btn_side_menu.clicked.connect(self._toggle_side_menu)
+        top_layout.addWidget(self.btn_side_menu)
 
         # Botones enormes de navegación
         self.btn_verifier = QPushButton("VERIFICADOR")
@@ -180,6 +193,12 @@ class MainWindow(QMainWindow):
 
         main_layout.addWidget(self.stack)
 
+        # Overlay lateral (hijo de self para superponerse a todo)
+        self.side_menu = SideMenuOverlay(
+            power_controller=self.power_controller,
+            parent=self,
+        )
+
         # Conexión de cambio de vista
         self.nav_group.idClicked.connect(self._on_nav_clicked)
 
@@ -189,6 +208,17 @@ class MainWindow(QMainWindow):
         # Conexión worker de sincronización
         if self.sync_worker is not None:
             self.sync_worker.status_changed.connect(self.set_online_status)
+
+    def _toggle_side_menu(self) -> None:
+        if self.side_menu.is_open():
+            self.side_menu.close_menu()
+        else:
+            self.side_menu.open_menu()
+
+    def resizeEvent(self, event) -> None:
+        super().resizeEvent(event)
+        if hasattr(self, "side_menu") and self.side_menu.is_open():
+            self.side_menu.setGeometry(0, 0, self.width(), self.height())
 
     def _on_nav_clicked(self, view_id: int) -> None:
         self.stack.setCurrentIndex(view_id)
@@ -212,6 +242,10 @@ class MainWindow(QMainWindow):
         self.status_indicator.style().polish(self.status_indicator)
 
     def _on_barcode_scanned(self, code: str) -> None:
+        # Si el menú lateral está abierto, ignorar el escaneo para no ensuciar la venta
+        if hasattr(self, "side_menu") and self.side_menu.is_open():
+            return
+
         current_index = self.stack.currentIndex()
         if current_index == 0:
             # Modo Verificador: consultar SQLite y mostrar estado correspondiente
