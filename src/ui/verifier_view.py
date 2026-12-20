@@ -3,6 +3,8 @@ from __future__ import annotations
 from decimal import Decimal
 
 from PyQt6.QtCore import Qt, pyqtSignal
+from PyQt6.QtGui import QPainter, QPixmap
+from PyQt6.QtSvg import QSvgRenderer
 from PyQt6.QtWidgets import (
     QHBoxLayout,
     QLabel,
@@ -13,6 +15,35 @@ from PyQt6.QtWidgets import (
 )
 
 from src.domain.models import Product
+
+SEARCH_ICON_SVG = (
+    '<svg xmlns="http://www.w3.org/2000/svg" width="80" height="80" viewBox="0 0 24 24" '
+    'fill="none" stroke="#4B5563" stroke-width="1.8" '
+    'stroke-linecap="round" stroke-linejoin="round">'
+    '<circle cx="11" cy="11" r="8"></circle>'
+    '<line x1="21" y1="21" x2="16.65" y2="16.65"></line>'
+    "</svg>"
+)
+
+WARNING_ICON_SVG = (
+    '<svg xmlns="http://www.w3.org/2000/svg" width="80" height="80" viewBox="0 0 24 24" '
+    'fill="none" stroke="#F87171" stroke-width="1.8" '
+    'stroke-linecap="round" stroke-linejoin="round">'
+    '<circle cx="12" cy="12" r="10"></circle>'
+    '<line x1="12" y1="8" x2="12" y2="12"></line>'
+    '<line x1="12" y1="16" x2="12.01" y2="16"></line>'
+    "</svg>"
+)
+
+
+def render_svg_pixmap(svg_data: str, width: int = 80, height: int = 80) -> QPixmap:
+    pixmap = QPixmap(width, height)
+    pixmap.fill(Qt.GlobalColor.transparent)
+    renderer = QSvgRenderer(svg_data.encode("utf-8"))
+    painter = QPainter(pixmap)
+    renderer.render(painter)
+    painter.end()
+    return pixmap
 
 
 def format_currency_ar(amount: Decimal | float | int | str) -> str:
@@ -98,9 +129,10 @@ class VerifierView(QWidget):
         layout.setAlignment(Qt.AlignmentFlag.AlignCenter)
         layout.setSpacing(25)
 
-        icon_label = QLabel("🔎")
+        icon_label = QLabel()
         icon_label.setObjectName("verifierIdleIcon")
         icon_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        icon_label.setPixmap(render_svg_pixmap(SEARCH_ICON_SVG, 80, 80))
 
         title_label = QLabel("VERIFICADOR DE PRECIOS")
         title_label.setObjectName("verifierIdleTitle")
@@ -136,7 +168,7 @@ class VerifierView(QWidget):
         self.lbl_product_price.setObjectName("verifierProductPrice")
         self.lbl_product_price.setAlignment(Qt.AlignmentFlag.AlignCenter)
 
-        self.btn_add_to_sale = QPushButton("🛒 AGREGAR A LA VENTA")
+        self.btn_add_to_sale = QPushButton("AGREGAR A LA VENTA")
         self.btn_add_to_sale.setObjectName("verifierBtnAddToSale")
         self.btn_add_to_sale.setCursor(Qt.CursorShape.PointingHandCursor)
         self.btn_add_to_sale.setFocusPolicy(Qt.FocusPolicy.NoFocus)
@@ -161,9 +193,10 @@ class VerifierView(QWidget):
         layout.setAlignment(Qt.AlignmentFlag.AlignCenter)
         layout.setSpacing(20)
 
-        icon_label = QLabel("⚠️")
+        icon_label = QLabel()
         icon_label.setObjectName("verifierNotFoundIcon")
         icon_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        icon_label.setPixmap(render_svg_pixmap(WARNING_ICON_SVG, 80, 80))
 
         title_label = QLabel("PRODUCTO NO ENCONTRADO")
         title_label.setObjectName("verifierNotFoundTitle")
