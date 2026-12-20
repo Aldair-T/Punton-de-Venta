@@ -17,6 +17,7 @@ from PyQt6.QtWidgets import (
 from config import settings
 from src.data.repositories import ProductRepository, SaleRepository
 from src.domain.models import Product
+from src.hardware.network import MockNetworkController, NetworkController
 from src.hardware.power import MockPowerController, PowerController
 from src.hardware.printer_base import TicketPrinter
 from src.hardware.printer_mock import MockPrinter
@@ -86,6 +87,7 @@ class MainWindow(QMainWindow):
         printer: TicketPrinter | None = None,
         sync_worker: SyncWorker | None = None,
         power_controller: PowerController | None = None,
+        network_controller: NetworkController | None = None,
         parent: QWidget | None = None,
     ) -> None:
         super().__init__(parent)
@@ -100,6 +102,11 @@ class MainWindow(QMainWindow):
         )
         self.power_controller = (
             power_controller if power_controller is not None else MockPowerController()
+        )
+        self.network_controller = (
+            network_controller
+            if network_controller is not None
+            else MockNetworkController()
         )
         self.sync_worker = sync_worker
         self.setWindowTitle("POS Almacén")
@@ -196,6 +203,7 @@ class MainWindow(QMainWindow):
         # Overlay lateral (hijo de self para superponerse a todo)
         self.side_menu = SideMenuOverlay(
             power_controller=self.power_controller,
+            network_controller=self.network_controller,
             parent=self,
         )
 
@@ -242,8 +250,10 @@ class MainWindow(QMainWindow):
         self.status_indicator.style().polish(self.status_indicator)
 
     def _on_barcode_scanned(self, code: str) -> None:
-        # Si el menú lateral está abierto, ignorar el escaneo para no ensuciar la venta
+        # Si el menú lateral o algún modal/diálogo está abierto, ignorar el escaneo
         if hasattr(self, "side_menu") and self.side_menu.is_open():
+            return
+        if QApplication.activeModalWidget() is not None:
             return
 
         current_index = self.stack.currentIndex()

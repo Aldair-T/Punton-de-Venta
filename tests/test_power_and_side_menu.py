@@ -3,10 +3,11 @@ from unittest.mock import MagicMock, patch
 import pytest
 from PyQt6.QtCore import QPointF, Qt
 from PyQt6.QtGui import QMouseEvent
-from PyQt6.QtWidgets import QApplication, QDialog
+from PyQt6.QtWidgets import QApplication
 
 from src.hardware.power import LinuxPowerController, MockPowerController
 from src.ui.main_window import MainWindow
+from src.ui.widgets.confirm_dialog import ConfirmDialog
 from src.ui.widgets.side_menu import SideMenuOverlay
 
 
@@ -127,9 +128,10 @@ def test_side_menu_shutdown_confirm(qapp):
     side_menu = SideMenuOverlay(power_controller=mock_power)
     side_menu.show()
 
-    with patch(
-        "src.ui.widgets.side_menu.PowerConfirmModal.exec",
-        return_value=QDialog.DialogCode.Accepted,
+    with patch.object(
+        ConfirmDialog,
+        "ask",
+        return_value=True,
     ):
         side_menu.btn_shutdown.click()
 
@@ -137,16 +139,17 @@ def test_side_menu_shutdown_confirm(qapp):
     assert not side_menu.is_open()
 
 
-def test_side_menu_reboot_cancel(qapp):
+def test_side_menu_shutdown_cancel(qapp):
     mock_power = MockPowerController()
     side_menu = SideMenuOverlay(power_controller=mock_power)
     side_menu.show()
 
-    with patch(
-        "src.ui.widgets.side_menu.PowerConfirmModal.exec",
-        return_value=QDialog.DialogCode.Rejected,
+    with patch.object(
+        ConfirmDialog,
+        "ask",
+        return_value=False,
     ):
-        side_menu.btn_reboot.click()
+        side_menu.btn_shutdown.click()
 
     assert mock_power.last_action is None
     assert side_menu.is_open()

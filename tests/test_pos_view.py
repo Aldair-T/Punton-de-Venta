@@ -4,7 +4,7 @@ from decimal import Decimal
 from unittest.mock import patch
 
 import pytest
-from PyQt6.QtWidgets import QApplication, QLabel, QMessageBox, QPushButton
+from PyQt6.QtWidgets import QApplication, QLabel, QPushButton
 
 from src.constants import STORE_NAME
 from src.data.database import init_db
@@ -247,13 +247,17 @@ def test_pos_view_new_sale_confirmation(qapp, repos):
     view.handle_barcode("201")
     assert view.cart.item_count == 1
 
-    with patch.object(QMessageBox, "question", return_value=QMessageBox.StandardButton.No):
+    with patch(
+        "src.ui.pos_view.ConfirmDialog.ask", return_value=False
+    ):
         view.btn_new_sale.click()
         assert view.cart.item_count == 1
         assert view.cart.total == Decimal("900.00")
 
     # 3. Con ítems: usuario acepta confirmación (Yes)
-    with patch.object(QMessageBox, "question", return_value=QMessageBox.StandardButton.Yes):
+    with patch(
+        "src.ui.pos_view.ConfirmDialog.ask", return_value=True
+    ):
         view.btn_new_sale.click()
         assert view.cart.is_empty
         assert view.lbl_total_amount.text() == "$ 0,00"

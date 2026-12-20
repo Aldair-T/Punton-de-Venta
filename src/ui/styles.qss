@@ -467,118 +467,134 @@ QWidget#sideMenuPanel {
     border-right: 2px solid #333333;
 }
 
-QLabel#sideMenuHeaderTitle {
+/* Botón cerrar ✕ del menú lateral */
+QPushButton#sideMenuCloseIconBtn {
+    min-width: 52px;
+    max-width: 52px;
+    min-height: 52px;
+    max-height: 52px;
     font-size: 26px;
     font-weight: bold;
-    color: #007BFF;
-    padding-bottom: 5px;
-    border-bottom: 1px solid #2C2C2C;
-}
-
-QLabel#sideMenuSectionLabel {
-    font-size: 14px;
-    font-weight: bold;
-    color: #777777;
-    letter-spacing: 1px;
-    margin-top: 10px;
-}
-
-QLabel#sideMenuToolsPlaceholder {
-    font-size: 15px;
-    color: #888888;
-    background-color: #202020;
-    border: 1px dashed #3D3D3D;
-    border-radius: 6px;
-    padding: 12px;
-    line-height: 140%;
-}
-
-/* Botones del menú lateral (táctiles >= 64px) */
-QPushButton#sideMenuRebootBtn {
-    min-height: 64px;
-    font-size: 19px;
-    font-weight: bold;
-    background-color: #2A2415;
-    border: 2px solid #E67E22;
+    background-color: #262626;
+    border: 1px solid #444444;
     border-radius: 8px;
-    color: #F39C12;
+    color: #E0E0E0;
 }
 
-QPushButton#sideMenuRebootBtn:hover {
-    background-color: #3E331B;
-}
-
-QPushButton#sideMenuRebootBtn:pressed {
-    background-color: #1E170C;
-}
-
-QPushButton#sideMenuShutdownBtn {
-    min-height: 64px;
-    font-size: 19px;
-    font-weight: bold;
-    background-color: #331518;
-    border: 2px solid #E74C3C;
-    border-radius: 8px;
-    color: #FF6B6B;
-}
-
-QPushButton#sideMenuShutdownBtn:hover {
-    background-color: #4A1E23;
-}
-
-QPushButton#sideMenuShutdownBtn:pressed {
-    background-color: #220B0E;
-}
-
-QPushButton#sideMenuCloseBtn {
-    min-height: 54px;
-    font-size: 18px;
-    font-weight: bold;
-    background-color: #242424;
-    border: 2px solid #444444;
-    border-radius: 8px;
-    color: #CCCCCC;
-}
-
-QPushButton#sideMenuCloseBtn:hover {
+QPushButton#sideMenuCloseIconBtn:hover {
     background-color: #333333;
     color: #FFFFFF;
 }
 
-/* Modal de confirmación de energía */
-QDialog#powerConfirmModal {
+QPushButton#sideMenuCloseIconBtn:pressed {
+    background-color: #1A1A1A;
+}
+
+/* Separadores sutiles del menú lateral */
+QWidget#sideMenuSeparator {
+    background-color: #2E2E2E;
+}
+
+/* Ítems tipo lista limpia (altura >= 60px) */
+QPushButton#sideMenuItemBtn {
+    min-height: 60px;
+    font-size: 20px;
+    font-weight: 600;
+    text-align: left;
+    padding-left: 18px;
+    background-color: transparent;
+    border: none;
+    border-radius: 8px;
+    color: #E6E6E6;
+}
+
+QPushButton#sideMenuItemBtn:hover {
+    background-color: #262626;
+    color: #FFFFFF;
+}
+
+QPushButton#sideMenuItemBtn:pressed {
+    background-color: #1F1F1F;
+}
+
+/* Ítem Apagar equipo (rojo suave) */
+QPushButton#sideMenuShutdownItemBtn {
+    min-height: 60px;
+    font-size: 20px;
+    font-weight: 600;
+    text-align: left;
+    padding-left: 18px;
+    background-color: transparent;
+    border: none;
+    border-radius: 8px;
+    color: #E57373;
+}
+
+QPushButton#sideMenuShutdownItemBtn:hover {
+    background-color: #2E1B1D;
+    color: #FF8A80;
+}
+
+QPushButton#sideMenuShutdownItemBtn:pressed {
+    background-color: #1F1012;
+}
+
+/* ConfirmDialog propio */
+QDialog#confirmDialog {
     background-color: #1E1E1E;
-    border: 3px solid #E74C3C;
+    border: 2px solid #444444;
     border-radius: 12px;
 }
 
-QLabel#powerModalTitle {
+QLabel#confirmDialogTitle {
     font-size: 26px;
     font-weight: bold;
     color: #FFFFFF;
 }
 
-QLabel#powerModalMessage {
-    font-size: 19px;
+QLabel#confirmDialogMessage {
+    font-size: 20px;
     color: #CCCCCC;
     line-height: 140%;
 }
 
-QPushButton#powerModalCancelBtn {
+QPushButton#confirmDialogCancelBtn {
     min-height: 64px;
     font-size: 20px;
     font-weight: bold;
-    background-color: #333333;
+    background-color: #2A2A2A;
     border: 2px solid #555555;
     border-radius: 8px;
     color: #F0F0F0;
 }
 
-QPushButton#powerModalCancelBtn:hover {
-    background-color: #444444;
+QPushButton#confirmDialogCancelBtn:hover {
+    background-color: #383838;
 }
 
-QPushButton#powerModalConfirmBtn {
+QPushButton#confirmDialogCancelBtn:pressed {
+    background-color: #1F1F1F;
+}
+
+QPushButton#confirmDialogPrimaryBtn {
+    min-height: 64px;
+    font-size: 20px;
+    font-weight: bold;
+    background-color: #007BFF;
+    border: 2px solid #3395FF;
+    border-radius: 8px;
+    color: #FFFFFF;
+}
+
+QPushButton#confirmDialogPrimaryBtn:hover {
+    background-color: #0069D9;
+}
+
+QPushButton#confirmDialogPrimaryBtn:pressed {
+    background-color: #0056B3;
+}
+
+QPushButton#confirmDialogDangerBtn {
     min-height: 64px;
     font-size: 20px;
     font-weight: bold;
@@ -588,12 +604,202 @@ QPushButton#powerModalConfirmBtn {
     color: #FFFFFF;
 }
 
-QPushButton#powerModalConfirmBtn:hover {
+QPushButton#confirmDialogDangerBtn:hover {
     background-color: #D9534F;
 }
 
-QPushButton#powerModalConfirmBtn:pressed {
+QPushButton#confirmDialogDangerBtn:pressed {
     background-color: #962D22;
+}
+
+/* SettingsDialog */
+QDialog#settingsDialog {
+    background-color: #181818;
+    border: 2px solid #3A3A3A;
+    border-radius: 12px;
+}
+
+QPushButton#settingsCloseIconBtn {
+    min-width: 48px;
+    max-width: 48px;
+    min-height: 48px;
+    max-height: 48px;
+    font-size: 24px;
+    font-weight: bold;
+    background-color: #262626;
+    border: 1px solid #444444;
+    border-radius: 8px;
+    color: #E0E0E0;
+}
+
+QPushButton#settingsCloseIconBtn:hover {
+    background-color: #333333;
+    color: #FFFFFF;
+}
+
+QPushButton#settingsCloseIconBtn:pressed {
+    background-color: #1A1A1A;
+}
+
+QLabel#settingsHeaderTitle {
+    font-size: 26px;
+    font-weight: bold;
+    color: #FFFFFF;
+    margin-left: 10px;
+}
+
+QWidget#settingsSectionBlock {
+    background-color: #202020;
+    border: 1px solid #333333;
+    border-radius: 10px;
+}
+
+QLabel#settingsSectionTitle {
+    font-size: 22px;
+    font-weight: bold;
+    color: #007BFF;
+    border-bottom: 1px solid #2F2F2F;
+    padding-bottom: 6px;
+}
+
+QLabel#settingsStatusText {
+    font-size: 17px;
+    color: #DDDDDD;
+}
+
+QLabel#settingsScanInfo {
+    font-size: 15px;
+    color: #AAAAAA;
+}
+
+QLabel#settingsInfoText {
+    font-size: 16px;
+    color: #999999;
+    line-height: 130%;
+}
+
+QPushButton#settingsActionBtn {
+    min-height: 48px;
+    padding: 0 16px;
+    font-size: 16px;
+    font-weight: bold;
+    background-color: #2C2C2C;
+    border: 1px solid #555555;
+    border-radius: 6px;
+    color: #FFFFFF;
+}
+
+QPushButton#settingsActionBtn:hover {
+    background-color: #3C3C3C;
+}
+
+QListWidget#settingsNetworkList {
+    background-color: #161616;
+    border: 1px solid #333333;
+    border-radius: 8px;
+    color: #EEEEEE;
+    font-size: 18px;
+    padding: 6px;
+}
+
+QListWidget#settingsNetworkList::item {
+    height: 54px;
+    padding-left: 12px;
+    border-bottom: 1px solid #222222;
+}
+
+QListWidget#settingsNetworkList::item:selected {
+    background-color: #007BFF;
+    color: #FFFFFF;
+    border-radius: 6px;
+}
+
+QPushButton#settingsConnectBtn {
+    min-height: 56px;
+    font-size: 19px;
+    font-weight: bold;
+    background-color: #007BFF;
+    border: 2px solid #3395FF;
+    border-radius: 8px;
+    color: #FFFFFF;
+}
+
+QPushButton#settingsConnectBtn:hover {
+    background-color: #0069D9;
+}
+
+QPushButton#settingsConnectBtn:disabled {
+    background-color: #222B36;
+    border-color: #2C3847;
+    color: #556B80;
+}
+
+QPushButton#settingsRebootBtn {
+    min-height: 64px;
+    font-size: 19px;
+    font-weight: bold;
+    background-color: #2E2214;
+    border: 2px solid #E67E22;
+    border-radius: 8px;
+    color: #F39C12;
+}
+
+QPushButton#settingsRebootBtn:hover {
+    background-color: #42321D;
+}
+
+QPushButton#settingsRebootBtn:pressed {
+    background-color: #1F170D;
+}
+
+/* PasswordDialog */
+QDialog#passwordDialog {
+    background-color: #1F1F1F;
+    border: 2px solid #444444;
+    border-radius: 12px;
+}
+
+QLabel#passwordDialogTitle {
+    font-size: 22px;
+    font-weight: bold;
+    color: #FFFFFF;
+}
+
+QLineEdit#passwordDialogInput {
+    background-color: #141414;
+    border: 2px solid #007BFF;
+    border-radius: 8px;
+    color: #FFFFFF;
+    font-size: 20px;
+    padding: 6px 12px;
+}
+
+QPushButton#passwordCancelBtn {
+    min-height: 56px;
+    font-size: 18px;
+    font-weight: bold;
+    background-color: #2A2A2A;
+    border: 2px solid #555555;
+    border-radius: 8px;
+    color: #CCCCCC;
+}
+
+QPushButton#passwordCancelBtn:hover {
+    background-color: #383838;
+}
+
+QPushButton#passwordAcceptBtn {
+    min-height: 56px;
+    font-size: 18px;
+    font-weight: bold;
+    background-color: #007BFF;
+    border: 2px solid #3395FF;
+    border-radius: 8px;
+    color: #FFFFFF;
+}
+
+QPushButton#passwordAcceptBtn:hover {
+    background-color: #0069D9;
 }
 
 

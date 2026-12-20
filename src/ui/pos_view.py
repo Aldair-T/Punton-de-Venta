@@ -10,7 +10,6 @@ from PyQt6.QtWidgets import (
     QGridLayout,
     QHBoxLayout,
     QLabel,
-    QMessageBox,
     QPushButton,
     QScrollArea,
     QTextEdit,
@@ -26,6 +25,7 @@ from src.domain.models import Product, Sale, format_currency
 from src.hardware.printer_base import TicketPrinter
 from src.hardware.printer_mock import MockPrinter
 from src.hardware.ticket_format import format_quantity
+from src.ui.widgets.confirm_dialog import ConfirmDialog
 
 if TYPE_CHECKING:
     from src.domain.models import CartItem
@@ -467,14 +467,15 @@ class PosView(QWidget):
             return
 
         if self.confirm_clear:
-            reply = QMessageBox.question(
-                self,
-                "Nueva Venta",
-                "¿Desea cancelar la venta actual y limpiar el carrito?",
-                QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
-                QMessageBox.StandardButton.No,
+            confirmed = ConfirmDialog.ask(
+                parent=self,
+                title="Nueva Venta",
+                message="¿Desea cancelar la venta actual y limpiar el carrito?",
+                confirm_text="Nueva Venta",
+                cancel_text="Cancelar",
+                color="danger",
             )
-            if reply != QMessageBox.StandardButton.Yes:
+            if not confirmed:
                 return
 
         self.cart.clear()

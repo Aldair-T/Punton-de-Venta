@@ -5,6 +5,11 @@ from PyQt6.QtWidgets import QApplication
 from config import BASE_DIR, settings
 from src.data.database import init_db
 from src.data.repositories import ProductRepository, SaleRepository
+from src.hardware.network import (
+    LinuxNetworkController,
+    MockNetworkController,
+    NetworkController,
+)
 from src.hardware.power import (
     LinuxPowerController,
     MockPowerController,
@@ -37,6 +42,13 @@ def create_power_controller() -> PowerController:
     return MockPowerController()
 
 
+def create_network_controller() -> NetworkController:
+    """Instancia el controlador de red adecuado según el entorno."""
+    if settings.is_prod:
+        return LinuxNetworkController()
+    return MockNetworkController()
+
+
 def load_stylesheet(app: QApplication) -> None:
     qss_path = BASE_DIR / "src" / "ui" / "styles.qss"
     if qss_path.exists():
@@ -54,6 +66,7 @@ def main() -> int:
     sale_repo = SaleRepository()
     printer = create_printer()
     power_controller = create_power_controller()
+    network_controller = create_network_controller()
 
     sync_client = None
     if settings.supabase_url and settings.supabase_key:
@@ -75,6 +88,7 @@ def main() -> int:
         printer=printer,
         sync_worker=sync_worker,
         power_controller=power_controller,
+        network_controller=network_controller,
     )
     sync_worker.start()
     window.show()
