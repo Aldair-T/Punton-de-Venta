@@ -691,6 +691,12 @@ QLabel#settingsInfoText {
     line-height: 130%;
 }
 
+QLabel#settingsUpdateStatus {
+    font-size: 15px;
+    color: #9CA3AF;
+    line-height: 120%;
+}
+
 QPushButton#settingsActionBtn {
     min-height: 48px;
     padding: 0 16px;
@@ -744,6 +750,31 @@ QPushButton#settingsConnectBtn:hover {
 
 QPushButton#settingsConnectBtn:disabled {
     background-color: #1D2129;
+    border-color: #252A34;
+    color: #4B5563;
+}
+
+QPushButton#settingsUpdateBtn {
+    min-height: 64px;
+    font-size: 19px;
+    font-weight: bold;
+    background-color: #1D2129;
+    border: 1px solid #2563EB;
+    border-radius: 8px;
+    color: #60A5FA;
+}
+
+QPushButton#settingsUpdateBtn:hover {
+    background-color: #2563EB;
+    color: #FFFFFF;
+}
+
+QPushButton#settingsUpdateBtn:pressed {
+    background-color: #1D4ED8;
+}
+
+QPushButton#settingsUpdateBtn:disabled {
+    background-color: #16191F;
     border-color: #252A34;
     color: #4B5563;
 }

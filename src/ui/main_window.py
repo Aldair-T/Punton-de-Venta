@@ -21,6 +21,7 @@ from src.hardware.network import MockNetworkController, NetworkController
 from src.hardware.power import MockPowerController, PowerController
 from src.hardware.printer_base import TicketPrinter
 from src.hardware.printer_mock import MockPrinter
+from src.hardware.updater import AppUpdater, MockAppUpdater
 from src.sync.sync_worker import SyncWorker
 from src.ui.pos_view import PosView
 from src.ui.verifier_view import VerifierView
@@ -88,6 +89,7 @@ class MainWindow(QMainWindow):
         sync_worker: SyncWorker | None = None,
         power_controller: PowerController | None = None,
         network_controller: NetworkController | None = None,
+        updater: AppUpdater | None = None,
         parent: QWidget | None = None,
     ) -> None:
         super().__init__(parent)
@@ -107,6 +109,9 @@ class MainWindow(QMainWindow):
             network_controller
             if network_controller is not None
             else MockNetworkController()
+        )
+        self.updater = (
+            updater if updater is not None else MockAppUpdater()
         )
         self.sync_worker = sync_worker
         self.setWindowTitle("POS Almacén")
@@ -204,6 +209,7 @@ class MainWindow(QMainWindow):
         self.side_menu = SideMenuOverlay(
             power_controller=self.power_controller,
             network_controller=self.network_controller,
+            updater=self.updater,
             parent=self,
         )
 

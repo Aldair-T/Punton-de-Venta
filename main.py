@@ -18,6 +18,11 @@ from src.hardware.power import (
 from src.hardware.printer_base import TicketPrinter
 from src.hardware.printer_escpos import EscPosPrinter
 from src.hardware.printer_mock import MockPrinter
+from src.hardware.updater import (
+    AppUpdater,
+    LinuxAppUpdater,
+    MockAppUpdater,
+)
 from src.sync.client import SupabaseRestClient
 from src.sync.sync_worker import SyncWorker
 from src.ui.main_window import MainWindow
@@ -49,6 +54,13 @@ def create_network_controller() -> NetworkController:
     return MockNetworkController()
 
 
+def create_updater() -> AppUpdater:
+    """Instancia el actualizador adecuado según el entorno."""
+    if settings.is_prod:
+        return LinuxAppUpdater()
+    return MockAppUpdater()
+
+
 def load_stylesheet(app: QApplication) -> None:
     qss_path = BASE_DIR / "src" / "ui" / "styles.qss"
     if qss_path.exists():
@@ -67,6 +79,7 @@ def main() -> int:
     printer = create_printer()
     power_controller = create_power_controller()
     network_controller = create_network_controller()
+    updater = create_updater()
 
     sync_client = None
     if settings.supabase_url and settings.supabase_key:
@@ -89,6 +102,7 @@ def main() -> int:
         sync_worker=sync_worker,
         power_controller=power_controller,
         network_controller=network_controller,
+        updater=updater,
     )
     sync_worker.start()
     window.show()

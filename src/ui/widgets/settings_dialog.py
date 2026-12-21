@@ -17,6 +17,7 @@ from PyQt6.QtWidgets import (
 )
 
 from src.hardware.network import WifiNetwork
+from src.hardware.updater import AppUpdater, MockAppUpdater, UpdateResult
 from src.ui.widgets.confirm_dialog import ConfirmDialog
 
 if TYPE_CHECKING:
@@ -60,6 +61,20 @@ class WifiConnectWorker(QThread):
     def run(self) -> None:
         ok, msg = self.network_controller.connect(self.ssid, self.password)
         self.finished_connect.emit(ok, msg)
+
+
+class UpdateWorker(QThread):
+    """Worker en segundo plano para buscar y descargar actualizaciones del sistema."""
+
+    finished_update = pyqtSignal(object)  # UpdateResult
+
+    def __init__(self, updater: AppUpdater) -> None:
+        super().__init__()
+        self.updater = updater
+
+    def run(self) -> None:
+        result = self.updater.update()
+        self.finished_update.emit(result)
 
 
 class PasswordDialog(QDialog):
@@ -119,13 +134,16 @@ class SettingsDialog(QDialog):
         self,
         network_controller: NetworkController,
         power_controller: PowerController,
+        updater: AppUpdater | None = None,
         parent: QWidget | None = None,
     ) -> None:
         super().__init__(parent)
         self.network_controller = network_controller
         self.power_controller = power_controller
+        self.updater = updater if updater is not None else MockAppUpdater()
         self.scan_worker: WifiScanWorker | None = None
         self.connect_worker: WifiConnectWorker | None = None
+        self.update_worker: UpdateWorker | None = None
         self._networks: list[WifiNetwork] = []
 
         self.setObjectName("settingsDialog")
@@ -236,7 +254,19 @@ class SettingsDialog(QDialog):
         sys_info.setWordWrap(True)
         sys_layout.addWidget(sys_info)
 
+        self.lbl_update_status = QLabel("")
+        self.lbl_update_status.setObjectName("settingsUpdateStatus")
+        self.lbl_update_status.setWordWrap(True)
+        sys_layout.addWidget(self.lbl_update_status)
+
         sys_layout.addStretch(1)
+
+        self.btn_update = QPushButton("⬇  Actualizar POS")
+        self.btn_update.setObjectName("settingsUpdateBtn")
+        self.btn_update.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+        self.btn_update.setMinimumHeight(64)
+        self.btn_update.clicked.connect(self._on_update_clicked)
+        sys_layout.addWidget(self.btn_update)
 
         self.btn_reboot = QPushButton("⟳  Reiniciar equipo")
         self.btn_reboot.setObjectName("settingsRebootBtn")
@@ -323,6 +353,31 @@ class SettingsDialog(QDialog):
     def _on_connect_finished(self, ok: bool, message: str) -> None:
         self.lbl_scan_info.setText(message)
         self._refresh_status_and_scan()
+
+    def _on_update_clicked(self) -> None:
+        confirmed = ConfirmDialog.ask(
+            parent=self,
+            title="¿Actualizar POS?",
+            message="¿Buscar actualizaciones ahora? Si hay cambios, el sistema se reiniciará solo.",
+            confirm_text="Actualizar",
+            cancel_text="Cancelar",
+            color="primary",
+        )
+        if not confirmed:
+            return
+
+        self.btn_update.setEnabled(False)
+        self.btn_update.setText("Buscando actualizaciones...")
+        self.lbl_update_status.setText("Buscando actualizaciones...")
+
+        self.update_worker = UpdateWorker(self.updater)
+        self.update_worker.finished_update.connect(self._on_update_finished)
+        self.update_worker.start()
+
+    def _on_update_finished(self, result: UpdateResult) -> None:
+        self.btn_update.setEnabled(True)
+        self.btn_update.setText("⬇  Actualizar POS")
+        self.lbl_update_status.setText(result.message)
 
     def _on_reboot_clicked(self) -> None:
         confirmed = ConfirmDialog.ask(

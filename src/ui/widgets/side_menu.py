@@ -17,6 +17,7 @@ from src.ui.widgets.settings_dialog import SettingsDialog
 if TYPE_CHECKING:
     from src.hardware.network import NetworkController
     from src.hardware.power import PowerController
+    from src.hardware.updater import AppUpdater
 
 logger = logging.getLogger(__name__)
 
@@ -30,11 +31,13 @@ class SideMenuOverlay(QWidget):
         self,
         power_controller: PowerController,
         network_controller: NetworkController | None = None,
+        updater: AppUpdater | None = None,
         parent: QWidget | None = None,
     ) -> None:
         super().__init__(parent)
         self.power_controller = power_controller
         self.network_controller = network_controller
+        self.updater = updater
         self.setObjectName("sideMenuOverlay")
 
         self.setAttribute(Qt.WidgetAttribute.WA_NoSystemBackground, False)
@@ -132,6 +135,7 @@ class SideMenuOverlay(QWidget):
             dialog = SettingsDialog(
                 network_controller=self.network_controller,
                 power_controller=self.power_controller,
+                updater=self.updater,
                 parent=self.window(),
             )
             dialog.exec()
