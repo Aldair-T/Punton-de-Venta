@@ -85,6 +85,8 @@ class SideMenuOverlay(QWidget):
         self.btn_settings.clicked.connect(self._on_settings_clicked)
         panel_layout.addWidget(self.btn_settings)
 
+        panel_layout.addStretch(1)
+        
         # Separador horizontal sutil
         sep2 = QWidget()
         sep2.setObjectName("sideMenuSeparator")
@@ -96,9 +98,7 @@ class SideMenuOverlay(QWidget):
         self.btn_shutdown.setObjectName("sideMenuShutdownItemBtn")
         self.btn_shutdown.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         self.btn_shutdown.clicked.connect(self._on_shutdown_clicked)
-        panel_layout.addWidget(self.btn_shutdown)
-
-        panel_layout.addStretch(1)
+        panel_layout.addWidget(self.btn_shutdown)  
 
         root_layout.addWidget(self.panel)
 
