@@ -5,6 +5,11 @@ from PyQt6.QtWidgets import QApplication
 from config import BASE_DIR, settings
 from src.data.database import init_db
 from src.data.repositories import ProductRepository, SaleRepository
+from src.hardware.label_printer import (
+    LabelPrinter,
+    MockLabelPrinter,
+    NullLabelPrinter,
+)
 from src.hardware.network import (
     LinuxNetworkController,
     MockNetworkController,
@@ -61,6 +66,17 @@ def create_updater() -> AppUpdater:
     return MockAppUpdater()
 
 
+def create_label_printer() -> LabelPrinter:
+    """Instancia la impresora de carteles según el entorno.
+
+    En desarrollo usa una simulada por consola. En producción queda no-op hasta
+    conectar la impresora Bluetooth real.
+    """
+    if settings.is_prod:
+        return NullLabelPrinter()
+    return MockLabelPrinter()
+
+
 def load_stylesheet(app: QApplication) -> None:
     qss_path = BASE_DIR / "src" / "ui" / "styles.qss"
     if qss_path.exists():
@@ -80,13 +96,17 @@ def main() -> int:
     power_controller = create_power_controller()
     network_controller = create_network_controller()
     updater = create_updater()
+    label_printer = create_label_printer()
 
     sync_client = None
-    if settings.supabase_url and settings.supabase_key:
+    sync_key = settings.supabase_key or settings.supabase_anon_key
+    if settings.supabase_url and sync_key:
         sync_client = SupabaseRestClient(
             url=settings.supabase_url,
-            key=settings.supabase_key,
+            key=sync_key,
             timeout=settings.sync_timeout_seconds,
+            pos_write_token=settings.pos_write_token,
+            anon_key=settings.supabase_anon_key or sync_key,
         )
 
     sync_worker = SyncWorker(
@@ -103,6 +123,7 @@ def main() -> int:
         power_controller=power_controller,
         network_controller=network_controller,
         updater=updater,
+        label_printer=label_printer,
     )
     sync_worker.start()
     window.show()

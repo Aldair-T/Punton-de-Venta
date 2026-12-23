@@ -17,6 +17,11 @@ from PyQt6.QtWidgets import (
 from config import settings
 from src.data.repositories import ProductRepository, SaleRepository
 from src.domain.models import Product
+from src.hardware.label_printer import (
+    LabelPrinter,
+    MockLabelPrinter,
+    NullLabelPrinter,
+)
 from src.hardware.network import MockNetworkController, NetworkController
 from src.hardware.power import MockPowerController, PowerController
 from src.hardware.printer_base import TicketPrinter
@@ -39,6 +44,12 @@ class BarcodeScannerFilter(QObject):
 
     def eventFilter(self, watched: QObject, event: QEvent) -> bool:
         if not isinstance(watched, QWidget):
+            return super().eventFilter(watched, event)
+
+        # Con un modal abierto (p. ej. carga de producto) dejamos pasar el teclado
+        # físico real hacia sus campos y no lo interpretamos como escaneo HID.
+        if QApplication.activeModalWidget() is not None:
+            self._buffer.clear()
             return super().eventFilter(watched, event)
 
         event_type = event.type()
@@ -90,6 +101,7 @@ class MainWindow(QMainWindow):
         power_controller: PowerController | None = None,
         network_controller: NetworkController | None = None,
         updater: AppUpdater | None = None,
+        label_printer: LabelPrinter | None = None,
         parent: QWidget | None = None,
     ) -> None:
         super().__init__(parent)
@@ -112,6 +124,11 @@ class MainWindow(QMainWindow):
         )
         self.updater = (
             updater if updater is not None else MockAppUpdater()
+        )
+        self.label_printer = (
+            label_printer
+            if label_printer is not None
+            else (NullLabelPrinter() if settings.is_prod else MockLabelPrinter())
         )
         self.sync_worker = sync_worker
         self.setWindowTitle("POS Almacén")
@@ -193,7 +210,11 @@ class MainWindow(QMainWindow):
         # QStackedWidget con vistas
         self.stack = QStackedWidget()
 
-        self.verifier_view = VerifierView()
+        self.verifier_view = VerifierView(
+            product_repo=self.product_repo,
+            sync_worker=self.sync_worker,
+            label_printer=self.label_printer,
+        )
         self.pos_view = PosView(
             product_repo=self.product_repo,
             sale_repo=self.sale_repo,

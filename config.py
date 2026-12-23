@@ -96,6 +96,14 @@ class Settings:
     supabase_key: str = field(
         default_factory=lambda: os.getenv("SUPABASE_KEY", "")
     )
+    supabase_anon_key: str = field(
+        default_factory=lambda: os.getenv(
+            "SUPABASE_ANON_KEY", os.getenv("SUPABASE_KEY", "")
+        )
+    )
+    pos_write_token: str = field(
+        default_factory=lambda: os.getenv("POS_WRITE_TOKEN", "")
+    )
     sync_interval_seconds: int = field(
         default_factory=lambda: int(
             os.getenv("SYNC_INTERVAL_SECONDS", os.getenv("POS_SYNC_INTERVAL_SEC", "300"))

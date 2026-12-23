@@ -97,3 +97,65 @@ def test_verifier_view_add_to_sale_signal(qapp):
 
     assert len(emitted_products) == 1
     assert emitted_products[0] == product
+
+
+class RecordingLabelPrinter:
+    def __init__(self) -> None:
+        self.tags: list[tuple[str, float, str]] = []
+
+    def print_price_tag(self, name: str, price: float, barcode: str = "") -> None:
+        self.tags.append((name, price, barcode))
+
+
+class FakeSyncWorker:
+    def __init__(self) -> None:
+        self.sync_requests = 0
+
+    def request_sync(self) -> None:
+        self.sync_requests += 1
+
+
+def test_verifier_view_load_product_from_not_found(qapp):
+    from unittest.mock import patch
+
+    from PyQt6.QtWidgets import QDialog
+
+    from src.data.database import init_db
+    from src.data.repositories import ProductRepository
+
+    conn = init_db(":memory:")
+    repo = ProductRepository(conn)
+    label_printer = RecordingLabelPrinter()
+    sync_worker = FakeSyncWorker()
+
+    view = VerifierView(
+        product_repo=repo,
+        sync_worker=sync_worker,
+        label_printer=label_printer,
+    )
+    view.show_not_found("7799999999999")
+    assert view.btn_load_product.text() == "Cargar producto"
+
+    with patch("src.ui.verifier_view.ProductFormDialog") as dialog_cls:
+        dialog = dialog_cls.return_value
+        dialog.exec.return_value = QDialog.DialogCode.Accepted
+        dialog.get_values.return_value = ("Producto Nuevo", Decimal("250.75"))
+        view.btn_load_product.click()
+
+    product = repo.get_by_barcode("7799999999999")
+    assert product is not None
+    assert product.name == "Producto Nuevo"
+    assert product.price == Decimal("250.75")
+    assert repo.count_pending_uploads() == 1
+    assert sync_worker.sync_requests == 1
+    assert view.current_state == VerifierView.STATE_FOUND
+    assert view.current_product == product
+    assert view.lbl_product_name.text() == "Producto Nuevo"
+
+    workers = list(view._label_workers)
+    for worker in workers:
+        worker.wait(2000)
+    qapp.processEvents()
+    assert label_printer.tags == [("Producto Nuevo", 250.75, "7799999999999")]
+
+    conn.close()

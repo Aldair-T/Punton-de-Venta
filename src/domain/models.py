@@ -59,6 +59,23 @@ class Product:
 
 
 @dataclass
+class PendingProductUpload:
+    """Producto cargado localmente que todavía debe subirse a Supabase."""
+
+    barcode: str
+    name: str
+    price: Decimal
+    category: str = "almacen"
+    created_at: str = field(default_factory=lambda: datetime.now().isoformat())
+
+    def __post_init__(self) -> None:
+        self.barcode = str(self.barcode).strip()
+        self.name = str(self.name).strip()
+        self.price = round_money(self.price)
+        self.category = str(self.category).strip().lower()
+
+
+@dataclass
 class CartItem:
     name: str
     unit_price: Decimal

@@ -189,6 +189,27 @@ QLabel#verifierNotFoundHint {
     color: #9CA3AF;
 }
 
+QPushButton#verifierBtnLoadProduct {
+    min-height: 72px;
+    min-width: 340px;
+    font-size: 24px;
+    font-weight: bold;
+    background-color: #2563EB;
+    color: #FFFFFF;
+    border: 1px solid #2563EB;
+    border-radius: 8px;
+    padding: 0 30px;
+}
+
+QPushButton#verifierBtnLoadProduct:hover {
+    background-color: #1D4ED8;
+    border-color: #1D4ED8;
+}
+
+QPushButton#verifierBtnLoadProduct:pressed {
+    background-color: #1E40AF;
+}
+
 /* =========================================
    MODO SUMA / TICKET (pos_view.py)
    ========================================= */
@@ -847,4 +868,155 @@ QPushButton#passwordAcceptBtn {
 
 QPushButton#passwordAcceptBtn:hover {
     background-color: #1D4ED8;
+}
+
+/* =========================================
+   MODAL DE CARGA RÁPIDA DE PRODUCTO
+   ========================================= */
+
+QDialog#productFormDialog {
+    background-color: #0D0F12;
+    border: 1px solid #2B313E;
+    border-radius: 10px;
+}
+
+QLabel#productFormTitle {
+    font-size: 28px;
+    font-weight: bold;
+    color: #FFFFFF;
+    letter-spacing: 1px;
+    padding-bottom: 4px;
+}
+
+QLabel#productFormFieldLabel {
+    font-size: 16px;
+    font-weight: bold;
+    color: #9CA3AF;
+    letter-spacing: 1px;
+}
+
+QLineEdit#productFormBarcode {
+    background-color: #16191F;
+    border: 1px solid #374151;
+    border-radius: 8px;
+    color: #FBBF24;
+    font-size: 24px;
+    font-weight: bold;
+    padding: 4px 14px;
+}
+
+QLineEdit#productFormName,
+QLineEdit#productFormPrice {
+    background-color: #16191F;
+    border: 2px solid #374151;
+    border-radius: 8px;
+    color: #FFFFFF;
+    font-size: 26px;
+    font-weight: bold;
+    padding: 4px 14px;
+}
+
+QLineEdit#productFormName:focus,
+QLineEdit#productFormPrice:focus {
+    border: 2px solid #10B981;
+    background-color: #1D2129;
+}
+
+QLabel#productFormErrorLabel {
+    font-size: 17px;
+    font-weight: bold;
+    color: #F87171;
+    background-color: #2A181A;
+    border: 1px solid #DC2626;
+    border-radius: 6px;
+    padding: 6px 12px;
+}
+
+QPushButton#productFormCancelBtn {
+    min-height: 62px;
+    font-size: 22px;
+    font-weight: bold;
+    background-color: #1D2129;
+    border: 1px solid #252A34;
+    border-radius: 8px;
+    color: #E5E7EB;
+}
+
+QPushButton#productFormCancelBtn:hover {
+    background-color: #272C37;
+    color: #FFFFFF;
+}
+
+QPushButton#productFormCancelBtn:pressed {
+    background-color: #16191F;
+}
+
+QPushButton#productFormSaveBtn {
+    min-height: 62px;
+    font-size: 22px;
+    font-weight: bold;
+    background-color: #10B981;
+    border: 1px solid #10B981;
+    border-radius: 8px;
+    color: #0D0F12;
+}
+
+QPushButton#productFormSaveBtn:hover {
+    background-color: #059669;
+    border-color: #059669;
+}
+
+QPushButton#productFormSaveBtn:pressed {
+    background-color: #047857;
+}
+
+QWidget#productFormKeyboard {
+    background-color: #16191F;
+    border: 1px solid #252A34;
+    border-radius: 8px;
+}
+
+QStackedWidget#productFormKeyboardStack,
+QWidget#productFormKeyboardPage {
+    background-color: #16191F;
+}
+
+QPushButton#productFormKbBtn {
+    min-height: 54px;
+    font-size: 22px;
+    font-weight: bold;
+    background-color: #1D2129;
+    border: 1px solid #374151;
+    border-radius: 7px;
+    color: #F3F4F6;
+}
+
+QPushButton#productFormKbBtn:hover {
+    background-color: #272C37;
+    color: #FFFFFF;
+}
+
+QPushButton#productFormKbBtn:pressed {
+    background-color: #0D0F12;
+}
+
+QPushButton#productFormKbBackBtn {
+    min-height: 54px;
+    font-size: 18px;
+    font-weight: bold;
+    background-color: #DC2626;
+    border: 1px solid #DC2626;
+    border-radius: 7px;
+    color: #FFFFFF;
+}
+
+QPushButton#productFormKbBackBtn:hover {
+    background-color: #EF4444;
+    border-color: #EF4444;
+    color: #FFFFFF;
+}
+
+QPushButton#productFormKbBackBtn:pressed {
+    background-color: #991B1B;
+    border-color: #991B1B;
 }

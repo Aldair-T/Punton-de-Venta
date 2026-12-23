@@ -40,6 +40,7 @@ class SyncWorker(QThread):
         self.db_path = db_path
         self.interval_seconds = max(1, interval_seconds)
         self._stop_event = threading.Event()
+        self._wake_event = threading.Event()
 
     @property
     def is_stopped(self) -> bool:
@@ -53,12 +54,18 @@ class SyncWorker(QThread):
         # Corrida inicial al arrancar el hilo
         self.sync_once()
 
-        # Bucle de espera no bloqueante usando threading.Event
+        # Bucle de espera no bloqueante usando threading.Event.
+        # request_sync() despierta el hilo para forzar un ciclo inmediato.
         while not self._stop_event.is_set() and not self.isInterruptionRequested():
-            stopped = self._stop_event.wait(timeout=self.interval_seconds)
-            if stopped or self.isInterruptionRequested():
+            self._wake_event.wait(timeout=self.interval_seconds)
+            self._wake_event.clear()
+            if self._stop_event.is_set() or self.isInterruptionRequested():
                 break
             self.sync_once()
+
+    def request_sync(self) -> None:
+        """Solicita un ciclo de sincronización inmediato sin bloquear al llamador."""
+        self._wake_event.set()
 
     def sync_once(self) -> int:
         """Ejecuta una iteración de sincronización.
@@ -79,6 +86,8 @@ class SyncWorker(QThread):
         ):
             self.status_changed.emit(False)
             return 0
+
+        self._upload_pending_products()
 
         try:
             since = self.product_repo.get_sync_metadata("last_sync_at")
@@ -104,9 +113,40 @@ class SyncWorker(QThread):
             self.status_changed.emit(False)
             return 0
 
+    def _upload_pending_products(self) -> int:
+        """Intenta subir la cola local de productos nuevos.
+
+        Si un ítem falla (red caída, timeout, error HTTP) se corta el lote y se
+        conserva en `pending_product_uploads` para el próximo ciclo.
+        """
+        if self.client is None or not getattr(
+            self.client, "supports_pending_uploads", False
+        ):
+            return 0
+
+        uploaded = 0
+        for upload in self.product_repo.get_pending_uploads():
+            if self._stop_event.is_set() or self.isInterruptionRequested():
+                break
+            try:
+                sent = self.client.upload_pending_product(upload)
+            except Exception as exc:
+                logger.warning(
+                    "Fallo al subir producto pendiente %s: %s",
+                    upload.barcode,
+                    exc,
+                )
+                break
+            if not sent:
+                break
+            self.product_repo.delete_pending_upload(upload.barcode)
+            uploaded += 1
+        return uploaded
+
     def stop(self, timeout_ms: int = 1500) -> None:
         """Detiene el hilo secundario de forma limpia e instantánea."""
         self._stop_event.set()
+        self._wake_event.set()
         self.requestInterruption()
         self.quit()
         if not self.wait(timeout_ms):

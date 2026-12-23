@@ -1,11 +1,14 @@
 from __future__ import annotations
 
+import logging
 from decimal import Decimal
+from typing import TYPE_CHECKING
 
-from PyQt6.QtCore import Qt, pyqtSignal
+from PyQt6.QtCore import Qt, QThread, pyqtSignal
 from PyQt6.QtGui import QPainter, QPixmap
 from PyQt6.QtSvg import QSvgRenderer
 from PyQt6.QtWidgets import (
+    QDialog,
     QHBoxLayout,
     QLabel,
     QPushButton,
@@ -14,7 +17,15 @@ from PyQt6.QtWidgets import (
     QWidget,
 )
 
+from src.data.repositories import ProductRepository
 from src.domain.models import Product
+from src.hardware.label_printer import LabelPrinter, NullLabelPrinter
+from src.ui.widgets.product_form_dialog import ProductFormDialog
+
+if TYPE_CHECKING:
+    from src.sync.sync_worker import SyncWorker
+
+logger = logging.getLogger(__name__)
 
 SEARCH_ICON_SVG = (
     '<svg xmlns="http://www.w3.org/2000/svg" width="80" height="80" viewBox="0 0 24 24" '
@@ -77,6 +88,30 @@ def format_currency_ar(amount: Decimal | float | int | str) -> str:
         return f"{prefix}{formatted_int},{cents_str}"
 
 
+class LabelPrintWorker(QThread):
+    """Imprime el cartel de precio en segundo plano para no congelar la UI."""
+
+    def __init__(
+        self,
+        printer: LabelPrinter,
+        name: str,
+        price: float,
+        barcode: str,
+        parent=None,
+    ) -> None:
+        super().__init__(parent)
+        self.printer = printer
+        self.name = name
+        self.price = price
+        self.barcode = barcode
+
+    def run(self) -> None:
+        try:
+            self.printer.print_price_tag(self.name, self.price, self.barcode)
+        except Exception:
+            logger.exception("No se pudo imprimir el cartel de precio")
+
+
 class VerifierView(QWidget):
     """Vista del Modo Verificador fácil de precios.
 
@@ -93,11 +128,23 @@ class VerifierView(QWidget):
 
     add_to_sale_requested = pyqtSignal(Product)
 
-    def __init__(self, parent: QWidget | None = None) -> None:
+    def __init__(
+        self,
+        product_repo: ProductRepository | None = None,
+        sync_worker: SyncWorker | None = None,
+        label_printer: LabelPrinter | None = None,
+        parent: QWidget | None = None,
+    ) -> None:
         super().__init__(parent)
         self.setObjectName("verifierView")
 
+        self.product_repo = product_repo
+        self.sync_worker = sync_worker
+        self.label_printer = label_printer or NullLabelPrinter()
+
         self._current_product: Product | None = None
+        self._not_found_barcode = ""
+        self._label_workers: list[LabelPrintWorker] = []
         self._init_ui()
         self.show_idle()
 
@@ -210,10 +257,24 @@ class VerifierView(QWidget):
         hint_label.setObjectName("verifierNotFoundHint")
         hint_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
 
+        self.btn_load_product = QPushButton("Cargar producto")
+        self.btn_load_product.setObjectName("verifierBtnLoadProduct")
+        self.btn_load_product.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.btn_load_product.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+        self.btn_load_product.setMinimumHeight(72)
+        self.btn_load_product.setMinimumWidth(340)
+        self.btn_load_product.clicked.connect(self._on_load_product_clicked)
+
+        load_container = QHBoxLayout()
+        load_container.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        load_container.addWidget(self.btn_load_product)
+
         layout.addWidget(icon_label)
         layout.addWidget(title_label)
         layout.addWidget(self.lbl_not_found_code)
         layout.addWidget(hint_label)
+        layout.addSpacing(8)
+        layout.addLayout(load_container)
         return page
 
     @property
@@ -243,9 +304,61 @@ class VerifierView(QWidget):
     def show_not_found(self, barcode: str) -> None:
         """Muestra el estado de no encontrado con el código escaneado."""
         self._current_product = None
+        self._not_found_barcode = str(barcode).strip()
         self.lbl_not_found_code.setText(f"Código: {barcode}")
         self._stack.setCurrentIndex(self.STATE_NOT_FOUND)
 
     def _on_add_to_sale_clicked(self) -> None:
         if self._current_product is not None:
             self.add_to_sale_requested.emit(self._current_product)
+
+    def _on_load_product_clicked(self) -> None:
+        """Abre el modal de carga rápida y persiste el producto nuevo."""
+        barcode = self._not_found_barcode
+        if not barcode:
+            return
+
+        dialog = ProductFormDialog(barcode=barcode, parent=self.window())
+        try:
+            if dialog.exec() != QDialog.DialogCode.Accepted:
+                return
+            try:
+                name, price = dialog.get_values()
+            except ValueError:
+                return
+        finally:
+            dialog.deleteLater()
+
+        product = Product(
+            barcode=barcode,
+            name=name,
+            price=price,
+            category="almacen",
+        )
+        repo = self.product_repo or ProductRepository()
+        repo.save_product_and_enqueue(product)
+
+        # El producto ya es visible para el Verificador sin esperar a Supabase.
+        self.show_product(product)
+        self._trigger_background_sync()
+        self._print_label_async(product)
+
+    def _trigger_background_sync(self) -> None:
+        if self.sync_worker is not None:
+            self.sync_worker.request_sync()
+
+    def _print_label_async(self, product: Product) -> None:
+        worker = LabelPrintWorker(
+            printer=self.label_printer,
+            name=product.name,
+            price=float(product.price),
+            barcode=product.barcode,
+        )
+        self._label_workers.append(worker)
+        worker.finished.connect(lambda: self._cleanup_label_worker(worker))
+        worker.start()
+
+    def _cleanup_label_worker(self, worker: LabelPrintWorker) -> None:
+        if worker in self._label_workers:
+            self._label_workers.remove(worker)
+        worker.deleteLater()

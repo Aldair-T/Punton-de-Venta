@@ -4,7 +4,13 @@ import sqlite3
 from decimal import Decimal
 
 from src.data.database import get_connection
-from src.domain.models import CartItem, Product, Sale, round_money
+from src.domain.models import (
+    CartItem,
+    PendingProductUpload,
+    Product,
+    Sale,
+    round_money,
+)
 
 
 class ProductRepository:
@@ -214,6 +220,88 @@ class ProductRepository:
                 (barcode.strip(),),
             )
             return cursor.rowcount > 0
+
+    def save_product_and_enqueue(self, product: Product) -> None:
+        """Guarda el producto localmente y lo encola para subirlo a Supabase.
+
+        Ambas operaciones se ejecutan en una única transacción SQLite para que el
+        producto esté disponible al instante en el Verificador y nunca se pierda
+        la intención de subirlo al servidor.
+        """
+        with self.conn:
+            self.conn.execute(
+                """
+                INSERT INTO products (barcode, name, price, category, updated_at)
+                VALUES (?, ?, ?, ?, ?)
+                ON CONFLICT(barcode) DO UPDATE SET
+                    name = excluded.name,
+                    price = excluded.price,
+                    category = excluded.category,
+                    updated_at = excluded.updated_at
+                """,
+                (
+                    product.barcode,
+                    product.name,
+                    float(product.price),
+                    product.category,
+                    product.updated_at,
+                ),
+            )
+            self.conn.execute(
+                """
+                INSERT INTO pending_product_uploads (
+                    barcode, name, price, category, created_at
+                ) VALUES (?, ?, ?, ?, ?)
+                ON CONFLICT(barcode) DO UPDATE SET
+                    name = excluded.name,
+                    price = excluded.price,
+                    category = excluded.category,
+                    created_at = excluded.created_at
+                """,
+                (
+                    product.barcode,
+                    product.name,
+                    float(product.price),
+                    product.category,
+                    product.updated_at,
+                ),
+            )
+
+    def get_pending_uploads(self, limit: int = 100) -> list[PendingProductUpload]:
+        """Lista los productos encolados para subir, del más viejo al más nuevo."""
+        cursor = self.conn.execute(
+            """
+            SELECT barcode, name, price, category, created_at
+            FROM pending_product_uploads
+            ORDER BY created_at ASC, barcode ASC
+            LIMIT ?
+            """,
+            (limit,),
+        )
+        return [
+            PendingProductUpload(
+                barcode=row["barcode"],
+                name=row["name"],
+                price=round_money(row["price"]),
+                category=row["category"],
+                created_at=row["created_at"],
+            )
+            for row in cursor.fetchall()
+        ]
+
+    def delete_pending_upload(self, barcode: str) -> bool:
+        """Quita un producto de la cola de subida. Retorna True si existía."""
+        with self.conn:
+            cursor = self.conn.execute(
+                "DELETE FROM pending_product_uploads WHERE barcode = ?",
+                (barcode.strip(),),
+            )
+            return cursor.rowcount > 0
+
+    def count_pending_uploads(self) -> int:
+        """Devuelve la cantidad de productos esperando subirse a Supabase."""
+        cursor = self.conn.execute("SELECT COUNT(*) FROM pending_product_uploads")
+        return int(cursor.fetchone()[0])
 
 
 class SaleRepository:
