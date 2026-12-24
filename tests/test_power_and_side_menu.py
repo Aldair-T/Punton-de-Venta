@@ -155,6 +155,33 @@ def test_side_menu_shutdown_cancel(qapp):
     assert side_menu.is_open()
 
 
+def test_side_menu_update_product_button_emits_signal(qapp):
+    mock_power = MockPowerController()
+    side_menu = SideMenuOverlay(power_controller=mock_power)
+    side_menu.show()
+
+    received = []
+    side_menu.update_product_requested.connect(lambda: received.append(True))
+
+    assert side_menu.btn_update_product.text().strip() == "Actualizar producto"
+    side_menu.btn_update_product.click()
+
+    assert received == [True]
+    assert not side_menu.is_open()
+
+
+def test_main_window_opens_product_manager_dialog(qapp):
+    mock_power = MockPowerController()
+    window = MainWindow(power_controller=mock_power)
+
+    with patch("src.ui.main_window.ProductManagerDialog") as dialog_cls:
+        window.side_menu.btn_update_product.click()
+
+    dialog_cls.assert_called_once()
+    dialog_cls.return_value.exec.assert_called_once()
+    window.close()
+
+
 def test_barcode_ignored_when_side_menu_open(qapp):
     mock_power = MockPowerController()
     window = MainWindow(power_controller=mock_power)

@@ -30,6 +30,7 @@ from src.hardware.updater import AppUpdater, MockAppUpdater
 from src.sync.sync_worker import SyncWorker
 from src.ui.pos_view import PosView
 from src.ui.verifier_view import VerifierView
+from src.ui.widgets.product_manager_dialog import ProductManagerDialog
 from src.ui.widgets.side_menu import SideMenuOverlay
 
 
@@ -234,6 +235,11 @@ class MainWindow(QMainWindow):
             parent=self,
         )
 
+        # Conexión de actualización de producto desde el menú lateral
+        self.side_menu.update_product_requested.connect(
+            self._on_update_product_requested
+        )
+
         # Conexión de cambio de vista
         self.nav_group.idClicked.connect(self._on_nav_clicked)
 
@@ -249,6 +255,19 @@ class MainWindow(QMainWindow):
             self.side_menu.close_menu()
         else:
             self.side_menu.open_menu()
+
+    def _on_update_product_requested(self) -> None:
+        """Abre el gestor continuo de productos en modo modal."""
+        dialog = ProductManagerDialog(
+            product_repo=self.product_repo,
+            sync_worker=self.sync_worker,
+            label_printer=self.label_printer,
+            parent=self,
+        )
+        try:
+            dialog.exec()
+        finally:
+            dialog.deleteLater()
 
     def resizeEvent(self, event) -> None:
         super().resizeEvent(event)

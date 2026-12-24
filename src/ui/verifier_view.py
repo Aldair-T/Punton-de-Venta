@@ -1,10 +1,9 @@
 from __future__ import annotations
 
-import logging
 from decimal import Decimal
 from typing import TYPE_CHECKING
 
-from PyQt6.QtCore import Qt, QThread, pyqtSignal
+from PyQt6.QtCore import Qt, pyqtSignal
 from PyQt6.QtGui import QPainter, QPixmap
 from PyQt6.QtSvg import QSvgRenderer
 from PyQt6.QtWidgets import (
@@ -20,12 +19,11 @@ from PyQt6.QtWidgets import (
 from src.data.repositories import ProductRepository
 from src.domain.models import Product
 from src.hardware.label_printer import LabelPrinter, NullLabelPrinter
+from src.ui.widgets.label_print_worker import LabelPrintWorker
 from src.ui.widgets.product_form_dialog import ProductFormDialog
 
 if TYPE_CHECKING:
     from src.sync.sync_worker import SyncWorker
-
-logger = logging.getLogger(__name__)
 
 SEARCH_ICON_SVG = (
     '<svg xmlns="http://www.w3.org/2000/svg" width="80" height="80" viewBox="0 0 24 24" '
@@ -86,30 +84,6 @@ def format_currency_ar(amount: Decimal | float | int | str) -> str:
         # Formatear 2 decimales con coma
         cents_str = f"{abs(dec):.2f}".split(".")[1]
         return f"{prefix}{formatted_int},{cents_str}"
-
-
-class LabelPrintWorker(QThread):
-    """Imprime el cartel de precio en segundo plano para no congelar la UI."""
-
-    def __init__(
-        self,
-        printer: LabelPrinter,
-        name: str,
-        price: float,
-        barcode: str,
-        parent=None,
-    ) -> None:
-        super().__init__(parent)
-        self.printer = printer
-        self.name = name
-        self.price = price
-        self.barcode = barcode
-
-    def run(self) -> None:
-        try:
-            self.printer.print_price_tag(self.name, self.price, self.barcode)
-        except Exception:
-            logger.exception("No se pudo imprimir el cartel de precio")
 
 
 class VerifierView(QWidget):

@@ -3,7 +3,9 @@ from __future__ import annotations
 import logging
 from typing import TYPE_CHECKING
 
-from PyQt6.QtCore import Qt, pyqtSignal
+from PyQt6.QtCore import QSize, Qt, pyqtSignal
+from PyQt6.QtGui import QIcon, QPainter, QPixmap
+from PyQt6.QtSvg import QSvgRenderer
 from PyQt6.QtWidgets import (
     QHBoxLayout,
     QPushButton,
@@ -21,11 +23,32 @@ if TYPE_CHECKING:
 
 logger = logging.getLogger(__name__)
 
+UPDATE_PRODUCT_ICON_SVG = (
+    '<svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" '
+    'fill="none" stroke="#E5E7EB" stroke-width="2" stroke-linecap="round" '
+    'stroke-linejoin="round">'
+    '<path d="M12 20h9"></path>'
+    '<path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4 12.5-12.5z"></path>'
+    "</svg>"
+)
+
+
+def _svg_to_icon(svg_data: str, size: int = 28) -> QIcon:
+    """Convierte un SVG inline en un QIcon idéntico en Windows y Raspberry Pi OS."""
+    pixmap = QPixmap(size, size)
+    pixmap.fill(Qt.GlobalColor.transparent)
+    renderer = QSvgRenderer(svg_data.encode("utf-8"))
+    painter = QPainter(pixmap)
+    renderer.render(painter)
+    painter.end()
+    return QIcon(pixmap)
+
 
 class SideMenuOverlay(QWidget):
     """Menú lateral minimalista plano estilo terminal de cobro (1280x720)."""
 
     menu_closed = pyqtSignal()
+    update_product_requested = pyqtSignal()
 
     def __init__(
         self,
@@ -85,6 +108,15 @@ class SideMenuOverlay(QWidget):
         self.btn_settings.clicked.connect(self._on_settings_clicked)
         panel_layout.addWidget(self.btn_settings)
 
+        # Ítem: Actualizar producto
+        self.btn_update_product = QPushButton("  Actualizar producto")
+        self.btn_update_product.setObjectName("sideMenuItemBtn")
+        self.btn_update_product.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+        self.btn_update_product.setIcon(_svg_to_icon(UPDATE_PRODUCT_ICON_SVG))
+        self.btn_update_product.setIconSize(QSize(28, 28))
+        self.btn_update_product.clicked.connect(self._on_update_product_clicked)
+        panel_layout.addWidget(self.btn_update_product)
+
         panel_layout.addStretch(1)
         
         # Separador horizontal sutil
@@ -139,6 +171,10 @@ class SideMenuOverlay(QWidget):
                 parent=self.window(),
             )
             dialog.exec()
+
+    def _on_update_product_clicked(self) -> None:
+        self.close_menu()
+        self.update_product_requested.emit()
 
     def _on_shutdown_clicked(self) -> None:
         confirmed = ConfirmDialog.ask(

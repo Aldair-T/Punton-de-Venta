@@ -1020,3 +1020,112 @@ QPushButton#productFormKbBackBtn:pressed {
     background-color: #991B1B;
     border-color: #991B1B;
 }
+
+/* =========================================
+   GESTOR CONTINUO DE PRODUCTOS (product_manager_dialog.py)
+   ========================================= */
+
+QDialog#productManagerDialog {
+    background-color: #0D0F12;
+    border: 1px solid #2B313E;
+    border-radius: 10px;
+}
+
+QPushButton#productManagerCloseIconBtn {
+    min-width: 52px;
+    max-width: 52px;
+    min-height: 52px;
+    max-height: 52px;
+    font-size: 26px;
+    font-weight: bold;
+    background-color: #1D2129;
+    border: 1px solid #252A34;
+    border-radius: 8px;
+    color: #E5E7EB;
+}
+
+QPushButton#productManagerCloseIconBtn:hover {
+    background-color: #272C37;
+    color: #FFFFFF;
+}
+
+QPushButton#productManagerCloseIconBtn:pressed {
+    background-color: #16191F;
+}
+
+QLineEdit#productManagerBarcode,
+QLineEdit#productManagerName,
+QLineEdit#productManagerPrice {
+    background-color: #16191F;
+    border: 2px solid #374151;
+    border-radius: 8px;
+    color: #FFFFFF;
+    font-size: 26px;
+    font-weight: bold;
+    padding: 4px 14px;
+}
+
+QLineEdit#productManagerBarcode:focus,
+QLineEdit#productManagerName:focus,
+QLineEdit#productManagerPrice:focus {
+    border: 2px solid #10B981;
+    background-color: #1D2129;
+}
+
+QLabel#productManagerStatus {
+    font-size: 16px;
+    font-weight: bold;
+    color: #9CA3AF;
+    background-color: #16191F;
+    border: 1px solid #252A34;
+    border-radius: 6px;
+    padding: 4px 12px;
+}
+
+QLabel#productManagerStatus[state="exists"] {
+    background-color: #1E3A8A;
+    border: 1px solid #2563EB;
+    color: #BFDBFE;
+}
+
+QLabel#productManagerStatus[state="new"] {
+    background-color: #064E3B;
+    border: 1px solid #10B981;
+    color: #A7F3D0;
+}
+
+QLabel#productManagerStatus[state="saved"] {
+    background-color: #064E3B;
+    border: 1px solid #10B981;
+    color: #A7F3D0;
+}
+
+QLabel#productManagerError {
+    font-size: 17px;
+    font-weight: bold;
+    color: #F87171;
+    background-color: #2A181A;
+    border: 1px solid #DC2626;
+    border-radius: 6px;
+    padding: 6px 12px;
+}
+
+QPushButton#productManagerSaveBtn {
+    min-height: 62px;
+    min-width: 220px;
+    font-size: 22px;
+    font-weight: bold;
+    background-color: #10B981;
+    border: 1px solid #10B981;
+    border-radius: 8px;
+    color: #0D0F12;
+}
+
+QPushButton#productManagerSaveBtn:hover {
+    background-color: #059669;
+    border-color: #059669;
+}
+
+QPushButton#productManagerSaveBtn:pressed {
+    background-color: #047857;
+}

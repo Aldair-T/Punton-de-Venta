@@ -3,44 +3,22 @@ from __future__ import annotations
 from collections.abc import Callable
 from decimal import Decimal, InvalidOperation
 
-from PyQt6.QtCore import QEvent, QRegularExpression, Qt, QThread, pyqtSignal
+from PyQt6.QtCore import QEvent, QRegularExpression, Qt
 from PyQt6.QtGui import QRegularExpressionValidator
 from PyQt6.QtWidgets import (
+    QApplication,
     QDialog,
-    QGridLayout,
     QHBoxLayout,
     QLabel,
     QLineEdit,
     QPushButton,
-    QStackedWidget,
     QVBoxLayout,
     QWidget,
 )
 
 from src.services.openfoodfacts import suggest_name_openfoodfacts
-
-
-class NameSuggestionWorker(QThread):
-    """Busca un nombre sugerido en OpenFoodFacts fuera del hilo de la UI."""
-
-    suggested = pyqtSignal(str)
-
-    def __init__(
-        self,
-        barcode: str,
-        suggester: Callable[[str], str],
-        parent: QWidget | None = None,
-    ) -> None:
-        super().__init__(parent)
-        self.barcode = barcode
-        self.suggester = suggester
-
-    def run(self) -> None:
-        try:
-            name = self.suggester(self.barcode)
-        except Exception:
-            name = ""
-        self.suggested.emit(str(name or "").strip())
+from src.ui.widgets.name_suggestion_worker import NameSuggestionWorker
+from src.ui.widgets.touch_keyboard import TouchKeyboard
 
 
 class ProductFormDialog(QDialog):
@@ -132,6 +110,9 @@ class ProductFormDialog(QDialog):
         self.name_edit.setObjectName("productFormName")
         self.name_edit.setPlaceholderText("Nombre del producto")
         self.name_edit.setMinimumHeight(58)
+        self.name_edit.setAttribute(
+            Qt.WidgetAttribute.WA_InputMethodEnabled, False
+        )
         self.name_edit.installEventFilter(self)
         self.name_edit.textChanged.connect(self._clear_error)
         name_layout.addWidget(name_label)
@@ -147,6 +128,9 @@ class ProductFormDialog(QDialog):
         self.price_edit.setMinimumHeight(58)
         self.price_edit.setValidator(
             QRegularExpressionValidator(QRegularExpression(r"^\d*$"))
+        )
+        self.price_edit.setAttribute(
+            Qt.WidgetAttribute.WA_InputMethodEnabled, False
         )
         self.price_edit.installEventFilter(self)
         self.price_edit.textChanged.connect(self._clear_error)
@@ -164,109 +148,10 @@ class ProductFormDialog(QDialog):
         main_layout.addWidget(self.error_label)
 
 
-        # Teclado táctil integrado
-        keyboard_container = QWidget()
-        keyboard_container.setObjectName("productFormKeyboard")
-        keyboard_layout = QVBoxLayout(keyboard_container)
-        keyboard_layout.setContentsMargins(8, 8, 8, 8)
-        keyboard_layout.setSpacing(0)
-
-        self.keyboard_stack = QStackedWidget()
-        self.keyboard_stack.setObjectName("productFormKeyboardStack")
-        self.keyboard_stack.addWidget(self._build_qwerty_keyboard())
-        self.keyboard_stack.addWidget(self._build_numeric_keyboard())
-        keyboard_layout.addWidget(self.keyboard_stack)
-
-        main_layout.addWidget(keyboard_container, stretch=1)
-
-    def _build_qwerty_keyboard(self) -> QWidget:
-        page = QWidget()
-        page.setObjectName("productFormKeyboardPage")
-        grid = QGridLayout(page)
-        grid.setContentsMargins(0, 0, 0, 0)
-        grid.setSpacing(6)
-
-        rows = [
-            ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0"],
-            ["Q", "W", "E", "R", "T", "Y", "U", "I", "O", "P"],
-            ["A", "S", "D", "F", "G", "H", "J", "K", "L", "Ñ"],
-            ["Z", "X", "C", "V", "B", "N", "M", ",", ".", "-"],
-        ]
-
-        for row_index, row in enumerate(rows):
-            for col_index, key in enumerate(row):
-                button = self._make_key_button(key)
-                button.clicked.connect(
-                    lambda _, text=key: self._insert_text(text)
-                )
-                grid.addWidget(button, row_index, col_index)
-                grid.setColumnStretch(col_index, 1)
-
-        self.btn_space = self._make_key_button("ESPACIO")
-        self.btn_space.clicked.connect(lambda: self._insert_text(" "))
-        grid.addWidget(self.btn_space, 4, 0, 1, 7)
-
-        self.btn_qwerty_backspace = self._make_key_button("⌫  BORRAR")
-        self.btn_qwerty_backspace.setObjectName("productFormKbBackBtn")
-        self.btn_qwerty_backspace.clicked.connect(self._backspace)
-        grid.addWidget(self.btn_qwerty_backspace, 4, 7, 1, 3)
-
-        return page
-
-    def _build_numeric_keyboard(self) -> QWidget:
-        page = QWidget()
-        page.setObjectName("productFormKeyboardPage")
-        grid = QGridLayout(page)
-        grid.setContentsMargins(0, 0, 0, 0)
-        grid.setSpacing(8)
-
-        buttons = [
-            ("7", 0, 0),
-            ("8", 0, 1),
-            ("9", 0, 2),
-            ("4", 1, 0),
-            ("5", 1, 1),
-            ("6", 1, 2),
-            ("1", 2, 0),
-            ("2", 2, 1),
-            ("3", 2, 2),
-        ]
-        for text, row, col in buttons:
-            button = self._make_key_button(text)
-            button.setMinimumHeight(62)
-            button.clicked.connect(
-                lambda _, value=text: self._insert_text(value)
-            )
-            grid.addWidget(button, row, col)
-            grid.setColumnStretch(col, 1)
-
-        self.btn_numeric_backspace = self._make_key_button("⌫  BORRAR")
-        self.btn_numeric_backspace.setObjectName("productFormKbBackBtn")
-        self.btn_numeric_backspace.setMinimumHeight(62)
-        self.btn_numeric_backspace.clicked.connect(self._backspace)
-        grid.addWidget(self.btn_numeric_backspace, 0, 3, 4, 1)
-        grid.setColumnStretch(3, 2)
-
-        # El 0 (2 columnas) y el 00 (1 columna) completan la última fila
-        self.btn_zero = self._make_key_button("0")
-        self.btn_zero.setMinimumHeight(62)
-        self.btn_zero.clicked.connect(lambda: self._insert_text("0"))
-        grid.addWidget(self.btn_zero, 3, 0, 1, 2)
-
-        self.btn_double_zero = self._make_key_button("00")
-        self.btn_double_zero.setMinimumHeight(62)
-        self.btn_double_zero.clicked.connect(lambda: self._insert_text("00"))
-        grid.addWidget(self.btn_double_zero, 3, 2, 1, 1)
-
-        return page
-
-    def _make_key_button(self, text: str) -> QPushButton:
-        button = QPushButton(text)
-        button.setObjectName("productFormKbBtn")
-        button.setFocusPolicy(Qt.FocusPolicy.NoFocus)
-        button.setCursor(Qt.CursorShape.PointingHandCursor)
-        button.setMinimumHeight(54)
-        return button
+        # Teclado táctil integrado (widget compartido)
+        self.touch_keyboard = TouchKeyboard()
+        self.keyboard_stack = self.touch_keyboard.stack
+        main_layout.addWidget(self.touch_keyboard, stretch=1)
 
     # ------------------------------------------------------------------
     # Sugerencia de nombre
@@ -309,21 +194,26 @@ class ProductFormDialog(QDialog):
                 self._activate_field("price")
         return super().eventFilter(watched, event)
 
+    def _hide_system_input_method(self) -> None:
+        """Oculta el teclado virtual del sistema (p. ej. squeekboard)."""
+        input_method = QApplication.inputMethod()
+        if input_method is not None:
+            input_method.hide()
+
     def _activate_field(self, field: str) -> None:
         self._active_field = field
-        if field == "price":
-            self.keyboard_stack.setCurrentIndex(1)
-        else:
-            self.keyboard_stack.setCurrentIndex(0)
+        self._hide_system_input_method()
+        self.touch_keyboard.set_target(self._target_edit())
+        self.touch_keyboard.set_mode("numeric" if field == "price" else "text")
 
     def _target_edit(self) -> QLineEdit:
         return self.price_edit if self._active_field == "price" else self.name_edit
 
     def _insert_text(self, text: str) -> None:
-        self._target_edit().insert(text)
+        self.touch_keyboard.insert_text(text)
 
     def _backspace(self) -> None:
-        self._target_edit().backspace()
+        self.touch_keyboard.backspace()
 
     # ------------------------------------------------------------------
     # Validación y resultado
