@@ -66,8 +66,9 @@ def test_sale_repository_create_and_get(db_conn) -> None:
     assert fetched_sale is not None
     assert fetched_sale.total == Decimal("3800.00")
     assert len(fetched_sale.items) == 2
-    assert fetched_sale.items[0].subtotal == Decimal("3000.00")
-    assert fetched_sale.items[1].subtotal == Decimal("800.00")
+    # El carrito invierte el orden: el último agregado (rubro rápido) va primero
+    assert fetched_sale.items[0].subtotal == Decimal("800.00")
+    assert fetched_sale.items[1].subtotal == Decimal("3000.00")
 
 
 def test_sale_repository_unsynced_and_mark_synced(db_conn) -> None:

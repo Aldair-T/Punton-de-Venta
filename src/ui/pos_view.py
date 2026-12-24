@@ -332,6 +332,10 @@ class PosView(QWidget):
         self._show_notice(f"Agregado: {product.name}", is_error=False)
         self._refresh_ui()
 
+    def scroll_to_top(self) -> None:
+        """Desplaza la lista del carrito al inicio (último ítem agregado)."""
+        self.cart_scroll.verticalScrollBar().setValue(0)
+
     # --------------------------------------------------------
     # LÓGICA INTERNA
     # --------------------------------------------------------
@@ -555,3 +559,6 @@ class PosView(QWidget):
         # Actualizar total
         total_val = self.cart.total
         self.lbl_total_amount.setText(format_currency(total_val))
+
+        # Mantener el scroll arriba para ver el último ítem agregado
+        self.scroll_to_top()

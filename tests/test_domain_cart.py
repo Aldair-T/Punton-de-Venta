@@ -39,6 +39,41 @@ def test_cart_add_quick_item() -> None:
     assert cart.total == Decimal("2350.50")
 
 
+def test_cart_last_added_item_is_first() -> None:
+    cart = Cart()
+    p1 = Product(barcode="111", name="Prod 1", price=100)
+    p2 = Product(barcode="222", name="Prod 2", price=200)
+
+    cart.add_product(p1)
+    cart.add_product(p2)
+
+    # El último ítem agregado queda en el índice 0
+    assert [item.barcode for item in cart.items] == ["222", "111"]
+
+
+def test_cart_add_quick_item_last_added_is_first() -> None:
+    cart = Cart()
+    cart.add_quick_item(category="verduleria", amount=100)
+    cart.add_quick_item(category="fiambreria", amount=200)
+
+    assert [item.category for item in cart.items] == ["fiambreria", "verduleria"]
+
+
+def test_cart_rescan_moves_existing_item_to_top() -> None:
+    cart = Cart()
+    p1 = Product(barcode="111", name="Prod 1", price=100)
+    p2 = Product(barcode="222", name="Prod 2", price=200)
+
+    cart.add_product(p1)
+    cart.add_product(p2)
+    assert [item.barcode for item in cart.items] == ["222", "111"]
+
+    # Re-escanear p1 lo sube al tope y acumula cantidad
+    cart.add_product(p1)
+    assert [item.barcode for item in cart.items] == ["111", "222"]
+    assert cart.items[0].quantity == Decimal("2")
+
+
 def test_cart_update_quantity_and_remove() -> None:
     cart = Cart()
     p1 = Product(barcode="111", name="Prod 1", price=100)
@@ -47,12 +82,15 @@ def test_cart_update_quantity_and_remove() -> None:
     cart.add_product(p1)
     cart.add_product(p2)
 
+    # El último agregado (p2) es el índice 0
+    assert cart.items[0].barcode == "222"
+
     cart.update_quantity(0, 5)
     assert cart.items[0].quantity == Decimal("5")
 
     cart.update_quantity(0, 0)  # Should remove item 0
     assert cart.item_count == 1
-    assert cart.items[0].barcode == "222"
+    assert cart.items[0].barcode == "111"
 
 
 def test_cart_to_sale_defensive_copy() -> None:

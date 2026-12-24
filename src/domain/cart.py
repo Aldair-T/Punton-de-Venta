@@ -47,9 +47,11 @@ class Cart:
             raise ValueError("La cantidad a agregar debe ser mayor a cero")
 
         # Buscar si ya existe un ítem con el mismo código de barras
-        for item in self.items:
+        for index, item in enumerate(self.items):
             if item.barcode and item.barcode == product.barcode:
                 item.update_quantity(item.quantity + qty)
+                # Mover al principio para confirmar visualmente el re-escaneo
+                self.move_to_top(index)
                 return item
 
         new_item = CartItem(
@@ -59,7 +61,8 @@ class Cart:
             quantity=qty,
             category=product.category,
         )
-        self.items.append(new_item)
+        # El último ítem agregado se muestra arriba de todo (índice 0)
+        self.items.insert(0, new_item)
         return new_item
 
     def add_quick_item(
@@ -87,8 +90,16 @@ class Cart:
             quantity=Decimal("1"),
             category=category_clean,
         )
-        self.items.append(new_item)
+        # El último ítem agregado se muestra arriba de todo (índice 0)
+        self.items.insert(0, new_item)
         return new_item
+
+    def move_to_top(self, index: int) -> None:
+        """Mueve el ítem del índice indicado a la primera posición de la lista."""
+        if index < 0 or index >= len(self.items):
+            raise IndexError("Índice de ítem fuera de rango")
+        if index != 0:
+            self.items.insert(0, self.items.pop(index))
 
     def update_quantity(
         self,

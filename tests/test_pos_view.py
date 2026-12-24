@@ -81,6 +81,34 @@ def test_pos_view_handle_barcode_existing_product(qapp, repos):
     assert view.lbl_total_amount.text() == "$ 2.400,00"
 
 
+def test_pos_view_last_added_item_on_top(qapp, repos):
+    prod_repo, sale_repo = repos
+    prod1 = Product(barcode="901", name="Primero", price=Decimal("100.00"))
+    prod2 = Product(barcode="902", name="Segundo", price=Decimal("200.00"))
+    prod_repo.upsert(prod1)
+    prod_repo.upsert(prod2)
+
+    view = PosView(product_repo=prod_repo, sale_repo=sale_repo)
+    view.handle_barcode("901")
+    view.handle_barcode("902")
+
+    # El último escaneado queda en el índice 0 (modelo y primera fila visual)
+    assert [item.name for item in view.cart.items] == ["Segundo", "Primero"]
+    top_row = view.cart_layout.itemAt(0).widget()
+    assert isinstance(top_row, CartItemWidget)
+    assert top_row.index == 0
+    assert view.cart_scroll.verticalScrollBar().value() == 0
+
+    # Re-escanear el primero lo sube al tope y acumula cantidad
+    view.handle_barcode("901")
+    assert [item.name for item in view.cart.items] == ["Primero", "Segundo"]
+    assert view.cart.items[0].quantity == Decimal("2")
+    top_row = view.cart_layout.itemAt(0).widget()
+    assert isinstance(top_row, CartItemWidget)
+    assert top_row.index == 0
+    assert view.cart_scroll.verticalScrollBar().value() == 0
+
+
 def test_pos_view_handle_barcode_not_found(qapp, repos):
     prod_repo, sale_repo = repos
     view = PosView(product_repo=prod_repo, sale_repo=sale_repo)
@@ -164,8 +192,9 @@ def test_pos_view_touch_keypad_and_quick_rubros(qapp, repos):
     fiambreria_btn.click()
 
     assert view.cart.item_count == 2
-    assert view.cart.items[1].name == "Fiambrería"
-    assert view.cart.items[1].unit_price == Decimal("75.50")
+    # El último agregado (Fiambrería) va arriba de todo (índice 0)
+    assert view.cart.items[0].name == "Fiambrería"
+    assert view.cart.items[0].unit_price == Decimal("75.50")
     assert view.lbl_total_amount.text() == "$ 1.575,50"
 
 
@@ -202,14 +231,16 @@ def test_pos_view_quantity_controls_and_delete(qapp, repos):
     assert view.cart.item_count == 2
     assert view.cart.total == Decimal("2500.00")
 
-    # Obtener el widget de la primera fila (Pan Lactal)
+    # El último agregado (Manteca) ocupa la primera fila
+    assert view.cart.items[0].name == "Manteca 200g"
     row0 = view.cart_layout.itemAt(0).widget()
     assert isinstance(row0, CartItemWidget)
+    assert row0.index == 0
 
     # Presionar '+'
     row0.findChild(QPushButton, "btnCartPlus").click()
     assert view.cart.items[0].quantity == Decimal("2")
-    assert view.cart.total == Decimal("3500.00")
+    assert view.cart.total == Decimal("4000.00")
 
     # Presionar '-'
     row0 = view.cart_layout.itemAt(0).widget()
@@ -221,8 +252,8 @@ def test_pos_view_quantity_controls_and_delete(qapp, repos):
     row0 = view.cart_layout.itemAt(0).widget()
     row0.findChild(QPushButton, "btnCartMinus").click()
     assert view.cart.item_count == 1
-    assert view.cart.items[0].name == "Manteca 200g"
-    assert view.cart.total == Decimal("1500.00")
+    assert view.cart.items[0].name == "Pan Lactal"
+    assert view.cart.total == Decimal("1000.00")
 
     # Presionar 'X' para borrar el ítem restante
     row_remaining = view.cart_layout.itemAt(0).widget()
@@ -300,8 +331,9 @@ def test_pos_view_print_sale_stores_sqlite_and_prints(qapp, repos):
     assert db_sale is not None
     assert db_sale.total == expected_total
     assert len(db_sale.items) == 2
-    assert db_sale.items[0].name == "Aceite Girasol 900ml"
-    assert db_sale.items[1].name == "Verdulería"
+    # El carrito invierte el orden: el último agregado (Verdulería) va primero
+    assert db_sale.items[0].name == "Verdulería"
+    assert db_sale.items[1].name == "Aceite Girasol 900ml"
 
     # 2. Verificación de salida de ticket en MockPrinter
     assert view.last_printed_ticket is not None
