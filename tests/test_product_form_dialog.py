@@ -3,9 +3,12 @@ from __future__ import annotations
 from decimal import Decimal
 
 import pytest
+from PyQt6.QtCore import QEvent, QPointF, Qt
+from PyQt6.QtGui import QKeyEvent, QMouseEvent
 from PyQt6.QtWidgets import QApplication, QPushButton
 
 from src.ui.widgets.product_form_dialog import ProductFormDialog
+from src.ui.widgets.touch_field import TouchField
 
 
 @pytest.fixture(scope="module")
@@ -14,6 +17,41 @@ def qapp():
     if app is None:
         app = QApplication([])
     yield app
+
+
+def _click(widget: TouchField) -> None:
+    event = QMouseEvent(
+        QEvent.Type.MouseButtonPress,
+        QPointF(5, 5),
+        Qt.MouseButton.LeftButton,
+        Qt.MouseButton.LeftButton,
+        Qt.KeyboardModifier.NoModifier,
+    )
+    widget.mousePressEvent(event)
+
+
+def _press(dialog: ProductFormDialog, text: str, key: int) -> None:
+    event = QKeyEvent(
+        QEvent.Type.KeyPress,
+        key,
+        Qt.KeyboardModifier.NoModifier,
+        text,
+    )
+    dialog.keyPressEvent(event)
+
+
+def test_fields_are_focusless_labels(qapp) -> None:
+    dialog = ProductFormDialog(barcode="7791234567890", name_suggester=lambda _b: "")
+
+    for field in (dialog.barcode_edit, dialog.name_edit, dialog.price_edit):
+        assert isinstance(field, TouchField)
+        assert field.focusPolicy() == Qt.FocusPolicy.NoFocus
+
+    assert dialog.barcode_edit.isReadOnly()
+    assert dialog.name_edit.text() == ""
+    # El placeholder se muestra gris cuando el campo está vacío.
+    assert dialog.name_edit.property("placeholder") is True
+    assert dialog.name_edit.text() == ""
 
 
 def test_dialog_initial_fields_and_keyboard_modes(qapp) -> None:
@@ -34,6 +72,26 @@ def test_dialog_initial_fields_and_keyboard_modes(qapp) -> None:
     assert dialog.keyboard_stack.currentIndex() == 0
 
 
+def test_clicking_field_activates_it_and_marks_green_border(qapp) -> None:
+    dialog = ProductFormDialog(barcode="123", name_suggester=lambda _b: "")
+    dialog._activate_field("name")
+
+    _click(dialog.price_edit)
+
+    assert dialog._active_field == "price"
+    assert dialog.price_edit.property("active") is True
+    assert dialog.name_edit.property("active") is False
+    assert dialog.keyboard_stack.currentIndex() == 1
+    assert dialog.touch_keyboard._target is dialog.price_edit
+
+    _click(dialog.name_edit)
+
+    assert dialog._active_field == "name"
+    assert dialog.name_edit.property("active") is True
+    assert dialog.price_edit.property("active") is False
+    assert dialog.keyboard_stack.currentIndex() == 0
+
+
 def test_dialog_touch_keyboard_inserts_and_deletes(qapp) -> None:
     dialog = ProductFormDialog(barcode="123", name_suggester=lambda _barcode: "")
     dialog._activate_field("name")
@@ -51,6 +109,30 @@ def test_dialog_touch_keyboard_inserts_and_deletes(qapp) -> None:
     dialog._insert_text("00")
 
     assert dialog.price_edit.text() == "123400"
+
+
+def test_physical_keyboard_feeds_active_field(qapp) -> None:
+    dialog = ProductFormDialog(barcode="123", name_suggester=lambda _b: "")
+    dialog._activate_field("name")
+
+    for char in "Yerba":
+        _press(dialog, char, Qt.Key.Key_Y)
+
+    assert dialog.name_edit.text() == "Yerba"
+
+    _press(dialog, "", Qt.Key.Key_Backspace)
+    assert dialog.name_edit.text() == "Yerb"
+
+
+def test_numeric_field_rejects_non_digits_from_physical_keyboard(qapp) -> None:
+    dialog = ProductFormDialog(barcode="123", name_suggester=lambda _b: "")
+    dialog._activate_field("price")
+
+    _press(dialog, "1", Qt.Key.Key_1)
+    _press(dialog, "2", Qt.Key.Key_2)
+    _press(dialog, "a", Qt.Key.Key_A)
+
+    assert dialog.price_edit.text() == "12"
 
 
 def test_dialog_validation_and_values(qapp) -> None:
@@ -120,6 +202,7 @@ def test_dialog_autocompletes_suggested_name_if_empty(qapp) -> None:
 
     assert dialog.name_edit.text() == "Leche Entera 1L"
     assert dialog.keyboard_stack.currentIndex() == 1
+    assert dialog._active_field == "price"
     dialog.close()
 
 

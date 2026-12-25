@@ -895,7 +895,7 @@ QLabel#productFormFieldLabel {
     letter-spacing: 1px;
 }
 
-QLineEdit#productFormBarcode {
+QLabel#productFormBarcode {
     background-color: #16191F;
     border: 1px solid #374151;
     border-radius: 8px;
@@ -905,8 +905,13 @@ QLineEdit#productFormBarcode {
     padding: 4px 14px;
 }
 
-QLineEdit#productFormName,
-QLineEdit#productFormPrice {
+QLabel#productFormBarcode[active="true"] {
+    border: 1px solid #10B981;
+    background-color: #1D2129;
+}
+
+QLabel#productFormName,
+QLabel#productFormPrice {
     background-color: #16191F;
     border: 2px solid #374151;
     border-radius: 8px;
@@ -916,10 +921,15 @@ QLineEdit#productFormPrice {
     padding: 4px 14px;
 }
 
-QLineEdit#productFormName:focus,
-QLineEdit#productFormPrice:focus {
+QLabel#productFormName[active="true"],
+QLabel#productFormPrice[active="true"] {
     border: 2px solid #10B981;
     background-color: #1D2129;
+}
+
+QLabel#productFormName[placeholder="true"],
+QLabel#productFormPrice[placeholder="true"] {
+    color: #6B7280;
 }
 
 QLabel#productFormErrorLabel {
@@ -1053,9 +1063,9 @@ QPushButton#productManagerCloseIconBtn:pressed {
     background-color: #16191F;
 }
 
-QLineEdit#productManagerBarcode,
-QLineEdit#productManagerName,
-QLineEdit#productManagerPrice {
+QLabel#productManagerBarcode,
+QLabel#productManagerName,
+QLabel#productManagerPrice {
     background-color: #16191F;
     border: 2px solid #374151;
     border-radius: 8px;
@@ -1065,11 +1075,17 @@ QLineEdit#productManagerPrice {
     padding: 4px 14px;
 }
 
-QLineEdit#productManagerBarcode:focus,
-QLineEdit#productManagerName:focus,
-QLineEdit#productManagerPrice:focus {
+QLabel#productManagerBarcode[active="true"],
+QLabel#productManagerName[active="true"],
+QLabel#productManagerPrice[active="true"] {
     border: 2px solid #10B981;
     background-color: #1D2129;
+}
+
+QLabel#productManagerBarcode[placeholder="true"],
+QLabel#productManagerName[placeholder="true"],
+QLabel#productManagerPrice[placeholder="true"] {
+    color: #6B7280;
 }
 
 QLabel#productManagerStatus {

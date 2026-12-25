@@ -1,9 +1,10 @@
 from __future__ import annotations
 
+from typing import Protocol
+
 from PyQt6.QtCore import Qt
 from PyQt6.QtWidgets import (
     QGridLayout,
-    QLineEdit,
     QPushButton,
     QStackedWidget,
     QVBoxLayout,
@@ -11,12 +12,20 @@ from PyQt6.QtWidgets import (
 )
 
 
+class TextTarget(Protocol):
+    """Destino mínimo que sabe insertar y borrar texto (QLineEdit o TouchField)."""
+
+    def insert(self, text: str) -> None: ...
+
+    def backspace(self) -> None: ...
+
+
 class TouchKeyboard(QWidget):
     """Teclado táctil reutilizable con distribución QWERTY y numérica entera.
 
     No conoce la lógica de negocio: sólo inserta texto o borra caracteres en el
-    `QLineEdit` que se le indique con `set_target()`. De esta forma puede usarse
-    tanto en el alta rápida como en el gestor continuo de productos.
+    destino que se le indique con `set_target()`. De esta forma puede usarse tanto
+    en el alta rápida como en el gestor continuo de productos.
     """
 
     MODE_TEXT = 0
@@ -25,7 +34,7 @@ class TouchKeyboard(QWidget):
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
         self.setObjectName("productFormKeyboard")
-        self._target: QLineEdit | None = None
+        self._target: TextTarget | None = None
 
         layout = QVBoxLayout(self)
         layout.setContentsMargins(8, 8, 8, 8)
@@ -40,7 +49,7 @@ class TouchKeyboard(QWidget):
     # ------------------------------------------------------------------
     # API pública
     # ------------------------------------------------------------------
-    def set_target(self, target: QLineEdit | None) -> None:
+    def set_target(self, target: TextTarget | None) -> None:
         """Define el campo sobre el que escribirán las teclas."""
         self._target = target
 

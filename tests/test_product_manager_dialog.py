@@ -3,12 +3,15 @@ from __future__ import annotations
 from decimal import Decimal
 
 import pytest
+from PyQt6.QtCore import QEvent, QPointF, Qt
+from PyQt6.QtGui import QKeyEvent, QMouseEvent
 from PyQt6.QtWidgets import QApplication
 
 from src.data.database import init_db
 from src.data.repositories import ProductRepository
 from src.domain.models import Product
 from src.ui.widgets.product_manager_dialog import ProductManagerDialog
+from src.ui.widgets.touch_field import TouchField
 
 
 @pytest.fixture(scope="module")
@@ -37,6 +40,101 @@ class FakeSyncWorker:
 
 def _make_repo() -> ProductRepository:
     return ProductRepository(init_db(":memory:"))
+
+
+def _click(widget: TouchField) -> None:
+    event = QMouseEvent(
+        QEvent.Type.MouseButtonPress,
+        QPointF(5, 5),
+        Qt.MouseButton.LeftButton,
+        Qt.MouseButton.LeftButton,
+        Qt.KeyboardModifier.NoModifier,
+    )
+    widget.mousePressEvent(event)
+
+
+def _press(dialog: ProductManagerDialog, text: str, key: int) -> None:
+    event = QKeyEvent(
+        QEvent.Type.KeyPress,
+        key,
+        Qt.KeyboardModifier.NoModifier,
+        text,
+    )
+    dialog.keyPressEvent(event)
+
+
+def test_fields_are_focusless_labels(qapp) -> None:
+    repo = _make_repo()
+    dialog = ProductManagerDialog(product_repo=repo, name_suggester=lambda _b: "")
+
+    for field in (dialog.barcode_edit, dialog.name_edit, dialog.price_edit):
+        assert isinstance(field, TouchField)
+        assert field.focusPolicy() == Qt.FocusPolicy.NoFocus
+
+    assert dialog.barcode_edit.property("placeholder") is True
+    assert dialog.barcode_edit.is_numeric()
+    assert dialog.price_edit.is_numeric()
+    assert not dialog.name_edit.is_numeric()
+    dialog.close()
+
+
+def test_clicking_field_activates_it_and_marks_green_border(qapp) -> None:
+    repo = _make_repo()
+    dialog = ProductManagerDialog(product_repo=repo, name_suggester=lambda _b: "")
+
+    _click(dialog.name_edit)
+
+    assert dialog._active_field == "name"
+    assert dialog.name_edit.property("active") is True
+    assert dialog.barcode_edit.property("active") is False
+    assert dialog.keyboard_stack.currentIndex() == 0
+
+    _click(dialog.price_edit)
+
+    assert dialog._active_field == "price"
+    assert dialog.price_edit.property("active") is True
+    assert dialog.name_edit.property("active") is False
+    assert dialog.keyboard_stack.currentIndex() == 1
+
+    _click(dialog.barcode_edit)
+
+    assert dialog._active_field == "barcode"
+    assert dialog.barcode_edit.property("active") is True
+    assert dialog.keyboard_stack.currentIndex() == 1
+    dialog.close()
+
+
+def test_hid_scanner_types_barcode_and_enter_looks_it_up(qapp) -> None:
+    repo = _make_repo()
+    repo.upsert(Product(barcode="779001", name="Yerba Mate", price=Decimal("1500")))
+
+    dialog = ProductManagerDialog(product_repo=repo, name_suggester=lambda _b: "")
+    dialog._activate_field("barcode")
+
+    # El lector HID envía dígitos y luego Enter.
+    for char in "779001":
+        _press(dialog, char, Qt.Key.Key_0)
+    _press(dialog, "", Qt.Key.Key_Return)
+
+    assert dialog.barcode_edit.text() == "779001"
+    assert dialog.status_label.property("state") == "exists"
+    assert dialog.name_edit.text() == "Yerba Mate"
+    assert dialog.price_edit.text() == "1500"
+    assert dialog._active_field == "price"
+    dialog.close()
+
+
+def test_hid_scanner_ignores_non_digits_in_barcode(qapp) -> None:
+    repo = _make_repo()
+    dialog = ProductManagerDialog(product_repo=repo, name_suggester=lambda _b: "")
+    dialog._activate_field("barcode")
+
+    _press(dialog, "7", Qt.Key.Key_7)
+    _press(dialog, "a", Qt.Key.Key_A)
+    _press(dialog, "9", Qt.Key.Key_9)
+
+    assert dialog.barcode_edit.text() == "79"
+    dialog.close()
 
 
 def test_status_badge_hidden_initially(qapp) -> None:
