@@ -32,6 +32,7 @@ from src.ui.pos_view import PosView
 from src.ui.verifier_view import VerifierView
 from src.ui.widgets.product_manager_dialog import ProductManagerDialog
 from src.ui.widgets.side_menu import SideMenuOverlay
+from src.ui.widgets.wifi_qr_dialog import WifiQrDialog
 
 
 class BarcodeScannerFilter(QObject):
@@ -240,6 +241,9 @@ class MainWindow(QMainWindow):
             self._on_update_product_requested
         )
 
+        # Conexión del QR de Wi-Fi Clientes desde el menú lateral
+        self.side_menu.wifi_qr_requested.connect(self._on_wifi_qr_requested)
+
         # Conexión de cambio de vista
         self.nav_group.idClicked.connect(self._on_nav_clicked)
 
@@ -264,6 +268,14 @@ class MainWindow(QMainWindow):
             label_printer=self.label_printer,
             parent=self,
         )
+        try:
+            dialog.exec()
+        finally:
+            dialog.deleteLater()
+
+    def _on_wifi_qr_requested(self) -> None:
+        """Abre el modal con el QR del Wi-Fi de clientes."""
+        dialog = WifiQrDialog(parent=self)
         try:
             dialog.exec()
         finally:

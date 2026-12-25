@@ -32,6 +32,17 @@ UPDATE_PRODUCT_ICON_SVG = (
     "</svg>"
 )
 
+WIFI_ICON_SVG = (
+    '<svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" '
+    'fill="none" stroke="#E5E7EB" stroke-width="2" stroke-linecap="round" '
+    'stroke-linejoin="round">'
+    '<path d="M5 12.55a11 11 0 0 1 14.08 0"></path>'
+    '<path d="M1.42 9a16 16 0 0 1 21.16 0"></path>'
+    '<path d="M8.53 16.11a6 6 0 0 1 6.95 0"></path>'
+    '<line x1="12" y1="20" x2="12.01" y2="20"></line>'
+    "</svg>"
+)
+
 
 def _svg_to_icon(svg_data: str, size: int = 28) -> QIcon:
     """Convierte un SVG inline en un QIcon idéntico en Windows y Raspberry Pi OS."""
@@ -49,6 +60,7 @@ class SideMenuOverlay(QWidget):
 
     menu_closed = pyqtSignal()
     update_product_requested = pyqtSignal()
+    wifi_qr_requested = pyqtSignal()
 
     def __init__(
         self,
@@ -117,6 +129,15 @@ class SideMenuOverlay(QWidget):
         self.btn_update_product.clicked.connect(self._on_update_product_clicked)
         panel_layout.addWidget(self.btn_update_product)
 
+        # Ítem: Wi-Fi Clientes (QR)
+        self.btn_wifi_qr = QPushButton("  Wi-Fi Clientes")
+        self.btn_wifi_qr.setObjectName("sideMenuItemBtn")
+        self.btn_wifi_qr.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+        self.btn_wifi_qr.setIcon(_svg_to_icon(WIFI_ICON_SVG))
+        self.btn_wifi_qr.setIconSize(QSize(28, 28))
+        self.btn_wifi_qr.clicked.connect(self._on_wifi_qr_clicked)
+        panel_layout.addWidget(self.btn_wifi_qr)
+
         panel_layout.addStretch(1)
         
         # Separador horizontal sutil
@@ -175,6 +196,10 @@ class SideMenuOverlay(QWidget):
     def _on_update_product_clicked(self) -> None:
         self.close_menu()
         self.update_product_requested.emit()
+
+    def _on_wifi_qr_clicked(self) -> None:
+        self.close_menu()
+        self.wifi_qr_requested.emit()
 
     def _on_shutdown_clicked(self) -> None:
         confirmed = ConfirmDialog.ask(

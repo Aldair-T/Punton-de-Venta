@@ -1145,3 +1145,68 @@ QPushButton#productManagerSaveBtn:hover {
 QPushButton#productManagerSaveBtn:pressed {
     background-color: #047857;
 }
+
+/* =========================================
+   WI-FI CLIENTES (wifi_qr_dialog.py)
+   ========================================= */
+
+QDialog#wifiQrDialog {
+    background-color: #16191F;
+    border: 1px solid #252A34;
+    border-radius: 10px;
+}
+
+QPushButton#wifiQrCloseIconBtn {
+    min-width: 52px;
+    max-width: 52px;
+    min-height: 52px;
+    max-height: 52px;
+    font-size: 26px;
+    font-weight: bold;
+    background-color: #1D2129;
+    border: 1px solid #252A34;
+    border-radius: 8px;
+    color: #E5E7EB;
+}
+
+QPushButton#wifiQrCloseIconBtn:hover {
+    background-color: #272C37;
+    color: #FFFFFF;
+}
+
+QPushButton#wifiQrCloseIconBtn:pressed {
+    background-color: #16191F;
+}
+
+QLabel#wifiQrHeaderTitle {
+    font-size: 24px;
+    font-weight: bold;
+    color: #E5E7EB;
+}
+
+QFrame#wifiQrCard {
+    background-color: #FFFFFF;
+    border: 1px solid #E5E7EB;
+    border-radius: 16px;
+}
+
+QLabel#wifiQrImage {
+    background-color: transparent;
+}
+
+QLabel#wifiQrSsid {
+    font-size: 24px;
+    font-weight: 600;
+    color: #0D0F12;
+}
+
+QLabel#wifiQrPassword {
+    font-size: 30px;
+    font-weight: bold;
+    color: #0D0F12;
+}
+
+QLabel#wifiQrMeta {
+    font-size: 15px;
+    color: #9CA3AF;
+}
