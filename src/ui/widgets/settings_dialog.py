@@ -1,10 +1,12 @@
 from __future__ import annotations
 
 import logging
+import subprocess
 from typing import TYPE_CHECKING
 
-from PyQt6.QtCore import Qt, QThread, pyqtSignal
+from PyQt6.QtCore import Qt, QThread, QTimer, pyqtSignal
 from PyQt6.QtWidgets import (
+    QApplication,
     QDialog,
     QHBoxLayout,
     QLabel,
@@ -25,6 +27,32 @@ if TYPE_CHECKING:
     from src.hardware.power import PowerController
 
 logger = logging.getLogger(__name__)
+
+
+def _hide_system_keyboard_via_dbus() -> None:
+    """Solicita ocultar squeekboard por D-Bus sin bloquear la UI.
+
+    En Wayland, si el teclado virtual sigue visible al destruir la ventana, el
+    compositor arrastra el foco a la próxima modal y esta queda trabada. Se usa
+    ``Popen`` para no esperar la respuesta y se ignora el caso Windows, donde
+    ``dbus-send`` no existe.
+    """
+    try:
+        subprocess.Popen(
+            [
+                "dbus-send",
+                "--type=method_call",
+                "--dest=sm.puri.OSK0",
+                "/sm/puri/OSK0",
+                "sm.puri.OSK0.SetVisible",
+                "boolean:false",
+            ],
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+        )
+    except FileNotFoundError:
+        # dbus-send no está disponible (p. ej. Windows); no hay teclado que ocultar.
+        logger.debug("dbus-send no disponible; se omite el cierre de squeekboard")
 
 
 class WifiScanWorker(QThread):
@@ -82,6 +110,8 @@ class PasswordDialog(QDialog):
 
     def __init__(self, ssid: str, parent: QWidget | None = None) -> None:
         super().__init__(parent)
+        self._dismissing_keyboard = False
+        self._keyboard_dismissed = False
         self.setObjectName("passwordDialog")
         self.setWindowFlags(Qt.WindowType.Dialog | Qt.WindowType.FramelessWindowHint)
         self.setModal(True)
@@ -126,6 +156,83 @@ class PasswordDialog(QDialog):
     def get_password(self) -> str:
         return self.input_pwd.text().strip()
 
+    # ------------------------------------------------------------------
+    # Cierre limpio del teclado virtual del sistema (Wayland/squeekboard)
+    # ------------------------------------------------------------------
+    def _keyboard_is_active(self) -> bool:
+        """True si el campo de contraseña o el teclado virtual tienen actividad."""
+        if self._keyboard_dismissed:
+            return False
+        input_method = QApplication.inputMethod()
+        return self.input_pwd.hasFocus() or bool(
+            input_method is not None and input_method.isVisible()
+        )
+
+    def _dismiss_system_keyboard(self) -> bool:
+        """Cierra squeekboard antes de ocultar/destruir el diálogo.
+
+        Si el teclado virtual queda abierto al cerrar este diálogo, Wayland lo
+        asocia a la siguiente ventana modal (p. ej. ``ProductFormDialog``) y esa
+        ventana queda trabada sin poder escribir hasta reabrirla.
+
+        Devuelve ``True`` cuando había que soltar foco/teclado, para que quien
+        llame retrase el ``accept()``/``reject()`` real y Wayland llegue a
+        procesarlo antes de destruir la ventana.
+        """
+        if self._dismissing_keyboard:
+            return False
+        if not self._keyboard_is_active():
+            return False
+        self._dismissing_keyboard = True
+        self._keyboard_dismissed = True
+        try:
+            self.input_pwd.clearFocus()
+            self.clearFocus()
+            input_method = QApplication.inputMethod()
+            if input_method is not None:
+                input_method.reset()
+                input_method.hide()
+            _hide_system_keyboard_via_dbus()
+        except RuntimeError:
+            # El diálogo ya fue destruido por Qt; no hay nada que limpiar.
+            logger.debug("PasswordDialog destruido al cerrar el teclado", exc_info=True)
+        finally:
+            self._dismissing_keyboard = False
+        return True
+
+    def _finish_accept(self) -> None:
+        super().accept()
+
+    def _finish_reject(self) -> None:
+        super().reject()
+
+    def _finish_close(self) -> None:
+        self.close()
+
+    def accept(self) -> None:
+        if self._dismiss_system_keyboard():
+            # Dejar que Wayland suelte el foco antes de destruir la ventana.
+            QTimer.singleShot(150, self._finish_accept)
+        else:
+            super().accept()
+
+    def reject(self) -> None:
+        if self._dismiss_system_keyboard():
+            QTimer.singleShot(150, self._finish_reject)
+        else:
+            super().reject()
+
+    def closeEvent(self, event) -> None:
+        if self._dismiss_system_keyboard():
+            event.ignore()
+            QTimer.singleShot(150, self._finish_close)
+        else:
+            super().closeEvent(event)
+
+    def hideEvent(self, event) -> None:
+        self._dismiss_system_keyboard()
+        super().hideEvent(event)
+
 
 class SettingsDialog(QDialog):
     """Diálogo de configuración (Wi-Fi y Sistema) táctil sin bordes del SO (1280x720)."""
@@ -145,6 +252,8 @@ class SettingsDialog(QDialog):
         self.connect_worker: WifiConnectWorker | None = None
         self.update_worker: UpdateWorker | None = None
         self._networks: list[WifiNetwork] = []
+        self._dismissing_keyboard = False
+        self._keyboard_dismissed = False
 
         self.setObjectName("settingsDialog")
         self.setWindowFlags(Qt.WindowType.Dialog | Qt.WindowType.FramelessWindowHint)
@@ -278,6 +387,79 @@ class SettingsDialog(QDialog):
         content_layout.addWidget(sys_block, stretch=2)
 
         main_layout.addLayout(content_layout)
+
+    # ------------------------------------------------------------------
+    # Cierre limpio del teclado virtual del sistema (Wayland/squeekboard)
+    # ------------------------------------------------------------------
+    def _keyboard_is_active(self) -> bool:
+        """True si hay un campo de texto enfocado o el teclado virtual visible."""
+        if self._keyboard_dismissed:
+            return False
+        input_method = QApplication.inputMethod()
+        if input_method is not None and input_method.isVisible():
+            return True
+        return isinstance(QApplication.focusWidget(), QLineEdit)
+
+    def _dismiss_system_keyboard(self) -> bool:
+        """Cierra squeekboard antes de ocultar/destruir el diálogo de configuración.
+
+        Devuelve ``True`` cuando había foco/teclado activo, para que quien llame
+        retrase el ``accept()``/``reject()`` real antes de destruir la ventana.
+        """
+        if self._dismissing_keyboard:
+            return False
+        if not self._keyboard_is_active():
+            return False
+        self._dismissing_keyboard = True
+        self._keyboard_dismissed = True
+        try:
+            focused = QApplication.focusWidget()
+            if focused is not None:
+                focused.clearFocus()
+            self.clearFocus()
+            input_method = QApplication.inputMethod()
+            if input_method is not None:
+                input_method.reset()
+                input_method.hide()
+            _hide_system_keyboard_via_dbus()
+        except RuntimeError:
+            logger.debug("SettingsDialog destruido al cerrar el teclado", exc_info=True)
+        finally:
+            self._dismissing_keyboard = False
+        return True
+
+    def _finish_accept(self) -> None:
+        super().accept()
+
+    def _finish_reject(self) -> None:
+        super().reject()
+
+    def _finish_close(self) -> None:
+        self.close()
+
+    def accept(self) -> None:
+        if self._dismiss_system_keyboard():
+            # Dejar que Wayland suelte el foco antes de destruir la ventana.
+            QTimer.singleShot(150, self._finish_accept)
+        else:
+            super().accept()
+
+    def reject(self) -> None:
+        if self._dismiss_system_keyboard():
+            QTimer.singleShot(150, self._finish_reject)
+        else:
+            super().reject()
+
+    def closeEvent(self, event) -> None:
+        if self._dismiss_system_keyboard():
+            event.ignore()
+            QTimer.singleShot(150, self._finish_close)
+        else:
+            super().closeEvent(event)
+
+    def hideEvent(self, event) -> None:
+        self._dismiss_system_keyboard()
+        super().hideEvent(event)
 
     def _refresh_status_and_scan(self) -> None:
         self.btn_scan.setEnabled(False)

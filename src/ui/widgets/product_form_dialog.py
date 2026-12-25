@@ -3,7 +3,7 @@ from __future__ import annotations
 from collections.abc import Callable
 from decimal import Decimal, InvalidOperation
 
-from PyQt6.QtCore import Qt
+from PyQt6.QtCore import Qt, QTimer
 from PyQt6.QtGui import QKeyEvent
 from PyQt6.QtWidgets import (
     QApplication,
@@ -151,7 +151,24 @@ class ProductFormDialog(QDialog):
     # ------------------------------------------------------------------
     def showEvent(self, event) -> None:
         super().showEvent(event)
+        # Resguardo: si squeekboard quedó abierto tras cerrar otro diálogo (Wi-Fi),
+        # ocultarlo y reclamar el foco limpio para esta ventana modal.
+        self._hide_system_input_method()
+        QTimer.singleShot(0, self._claim_focus)
         self.start_name_suggestion()
+
+    def _claim_focus(self) -> None:
+        """Reclama el foco del diálogo una vez que la ventana ya está visible."""
+        try:
+            if not self.isVisible():
+                return
+            self._hide_system_input_method()
+            self.raise_()
+            self.activateWindow()
+            self.setFocus()
+        except RuntimeError:
+            # El diálogo pudo cerrarse/destruirse antes de que corra el timer.
+            pass
 
     def start_name_suggestion(self) -> None:
         """Lanza la consulta a OpenFoodFacts una sola vez, en segundo plano."""

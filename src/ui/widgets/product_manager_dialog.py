@@ -180,6 +180,26 @@ class ProductManagerDialog(QDialog):
         if input_method is not None:
             input_method.hide()
 
+    def showEvent(self, event) -> None:
+        super().showEvent(event)
+        # Resguardo: si squeekboard quedó abierto tras cerrar otro diálogo (Wi-Fi),
+        # ocultarlo y reclamar el foco limpio para esta ventana modal.
+        self._hide_system_input_method()
+        QTimer.singleShot(0, self._claim_focus)
+
+    def _claim_focus(self) -> None:
+        """Reclama el foco del diálogo una vez que la ventana ya está visible."""
+        try:
+            if not self.isVisible():
+                return
+            self._hide_system_input_method()
+            self.raise_()
+            self.activateWindow()
+            self.setFocus()
+        except RuntimeError:
+            # El diálogo pudo cerrarse/destruirse antes de que corra el timer.
+            pass
+
     def _target_field(self) -> TouchField:
         if self._active_field == "price":
             return self.price_edit

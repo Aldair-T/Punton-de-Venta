@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from decimal import Decimal
+from unittest.mock import MagicMock, patch
 
 import pytest
 from PyQt6.QtCore import QEvent, QPointF, Qt
@@ -268,4 +269,19 @@ def test_save_validation_requires_name_and_price(qapp) -> None:
     assert repo.get_by_barcode("779123") is None
 
     dialog._wait_for_suggestion()
+    dialog.close()
+
+
+def test_show_event_hides_system_keyboard_and_claims_focus(qapp) -> None:
+    """Resguardo: una modal nueva debe cerrar squeekboard y tomar el foco limpio."""
+    repo = _make_repo()
+    dialog = ProductManagerDialog(product_repo=repo, name_suggester=lambda _b: "")
+    fake_input_method = MagicMock()
+
+    with patch.object(QApplication, "inputMethod", return_value=fake_input_method):
+        dialog.show()
+        qapp.processEvents()
+
+    assert fake_input_method.hide.called
+    assert dialog.isVisible()
     dialog.close()
